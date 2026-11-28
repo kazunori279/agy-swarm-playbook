@@ -122,7 +122,7 @@ tools/
   new_project.sh                   テンプレートから GitHub のリポジトリを作り、スキルを入れ、backlog を issue にする
   seed_issues.py                   backlog.md を「Blocked by:」付きの issue #1..#N として登録する
 examples/
-  01-hello-swarm/                  issue 5 件、10〜20 分、Python の標準ライブラリだけ
+  01-hello-swarm/                  issue 5 件、約 5 分、Python の標準ライブラリだけ
   02-live-ai-concierge/            本番の例：仕様、UI のスクリーンショット 12 枚、雛形、92 件の backlog
 ```
 

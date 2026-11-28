@@ -135,7 +135,7 @@ tools/
   new_project.sh                   create a GitHub repo from a template, install the skill, file the backlog
   seed_issues.py                   file a backlog.md as issues #1..#N with "Blocked by:" lines
 examples/
-  01-hello-swarm/                  5 issues, 10-20 minutes, Python standard library only
+  01-hello-swarm/                  5 issues, about 5 minutes, Python standard library only
   02-live-ai-concierge/            the real one: spec, 12 UI screenshots, scaffold, 92-issue backlog
 ```
 

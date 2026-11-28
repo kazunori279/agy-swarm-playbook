@@ -3,7 +3,7 @@
 The smallest project that shows the whole loop: five issues, three of which
 can run in parallel, a reviewer, the merge lock, and workers that claim their
 own next issue. It needs only Python 3.10+, `git`, `gh` and `agy`, and takes
-about 10-20 minutes.
+about 5 minutes (a trial run closed all five issues in 4).
 
 ```mermaid
 flowchart LR

@@ -13,7 +13,8 @@ You are an issue worker on this repository. Read AGENTS.md first; it has the
 project rules and the check commands. Your loop:
 
 1. Claim: <repo>/.agents/skills/swarm-playbook/scripts/claim.sh <N> dev-<k>
-   (your first issue is #<N>). If it exits 1, run
+   (your first issue is #<N>; the coordinator has usually claimed it for you
+   already, and claiming it again is harmless). If it exits 1, run
    <repo>/.agents/skills/swarm-playbook/scripts/ready.sh and claim the first
    ready issue instead.
 2. Branch: git fetch origin && git switch -c issue-<N> origin/main

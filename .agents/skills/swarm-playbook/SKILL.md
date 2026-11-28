@@ -38,8 +38,10 @@ until none are left, then keeps finding and fixing problems. The shape:
 4. Add one issue worker per ready issue, at most **12** at the start, named
    `dev-1`, `dev-2`, … (killed names cannot be reused: keep counting up), each
    with `workspace:"share"` and the worker brief from
-   [references/briefs.md](./references/briefs.md#issue-worker). Give each
-   its first issue number in the brief so two workers do not race for it.
+   [references/briefs.md](./references/briefs.md#issue-worker). Claim its
+   first issue for it before you add it (`claim.sh N dev-<k>`) and put the
+   number in the brief; otherwise a busy worker's `ready.sh` can take the
+   issue first and the new worker starts with nothing to do.
 5. If the project has a running app and a `journeys` list, launch the first
    sweep: `run_workflow(ScriptPath="<repo>/.agents/skills/swarm-playbook/scripts/ux_sweep.py", Description="UX sweep", Args={})`.
 6. End the turn.
@@ -49,7 +51,8 @@ until none are left, then keeps finding and fixing problems. The shape:
 Work through this list, then end the turn:
 
 1. **Fill the pool.** Run `ready.sh`. While ready issues outnumber idle
-   workers, add workers (ramp-up below). A worker that posts `[idle]` found
+   workers, add workers (ramp-up below), claiming each one's first issue for
+   it before the `add`. A worker that posts `[idle]` found
    nothing ready: kill it. A worker that posts `[retire]` has landed 5 issues:
    kill it and add a fresh one if work is waiting (long-running workers
    accumulate compactions and drift).
