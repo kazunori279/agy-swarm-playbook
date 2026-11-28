@@ -1,0 +1,202 @@
+# agy swarm playbook
+
+English | [日本語](README_ja.md)
+
+How to run [agy](https://antigravity.google) `/swarm` as a development team
+that works for hours, not minutes: the practices that held up over about 80
+twelve-hour benchmark runs, packaged as an agy skill, with a five-minute
+example and a real 92-issue project to try them on.
+
+> `/swarm` is built for a task that takes 3-20 minutes. Stretched to a whole
+> backlog, the coordinator becomes the bottleneck, the board fills up, and
+> nobody finds the next piece of work. The fix is not a better prompt; it is
+> moving state and mechanics out of the swarm.
+
+## The idea in one picture
+
+```mermaid
+flowchart LR
+  Coord["Coordinator<br/>adds and kills workers,<br/>launches sweeps,<br/>does no work"]
+  Issues[("1 GitHub issues<br/>the task list")]
+  subgraph Fix["/swarm fixes"]
+    direction TB
+    Workers["2 Issue workers<br/>claim their own issue,<br/>branch, implement, test"]
+    Rev["3 Reviewer<br/>reads every diff"]
+    Workers -- "[review] #N" --> Rev
+    Rev -- "approve" --> Workers
+  end
+  Main[("4 main<br/>one landing at a time")]
+  App["5 Running app"]
+  Sweep["6 UX sweep<br/>run_workflow finds,<br/>at most every 80 min"]
+  Issues -- "ready.sh<br/>claim.sh" --> Workers
+  Workers -- "land.sh" --> Main
+  Main -- "deploy" --> App
+  App -- "tested like a user" --> Sweep
+  Sweep -- "new issues" --> Issues
+  Coord -.-> Fix
+  Coord -.-> Sweep
+  classDef store fill:#e8f0fe,stroke:#4285f4,color:#174ea6
+  classDef find fill:#fef7e0,stroke:#f9ab00,color:#7a4f01
+  classDef fix fill:#e6f4ea,stroke:#34a853,color:#0d652d
+  classDef coord fill:#f1f3f4,stroke:#5f6368,color:#202124
+  class Issues,Main,App store
+  class Sweep find
+  class Workers,Rev fix
+  class Coord coord
+```
+
+Three moves do most of the work:
+
+1. **State lives outside the board.** GitHub issues are the task list,
+   labels are the locks, `Blocked by: #N` lines are the dependencies. The
+   board carries one-line signals like `[review] #12` and `[merged] #12`.
+2. **Code decides the mechanics, models decide only what needs judgment.**
+   Claiming, merge order, checks and deploys are scripts. Workers implement;
+   one reviewer judges each diff.
+3. **The swarm fixes, a workflow finds.** Workers clear the backlog; a
+   time-boxed UX sweep (`run_workflow`) tests the running app and files what
+   it finds as new issues, so the team never runs out of work.
+
+## The ten practices
+
+| # | Practice | What goes wrong without it |
+|---|---|---|
+| 1 | **Keep state outside the board** (issues, labels, git) | The task list lives in the coordinator's context and is lost at the first compaction |
+| 2 | **Code for mechanics, models for judgment** | The run depends on an LLM coordinator; when it stalls, everything stalls (one run lost 103 minutes) |
+| 3 | **Workers claim their own next issue** | Workers wait for assignments; merge conflicts (47 in 84 landings before, 0 after) |
+| 4 | **Separate fixing from finding** | The swarm idles once the seed backlog is done (1-1.6 busy workers, 3 new issues vs 37) |
+| 5 | **The coordinator does no work** | Its context grows, it slows down, and the unwatched swarm quietly stops |
+| 6 | **Review before the lock, quick check inside it, full check after** | Lock jams, or a clean-looking rebase breaks production (once for 58 minutes) |
+| 7 | **Ramp up, cap, and retire workers** | Quota storms that slow every agent; drifting long-lived workers (28 compactions) |
+| 8 | **Write decisions into the spec, incidents into AGENTS.md** | Workers choose differently where the spec is silent; the same bug returns |
+| 9 | **Judge with fresh eyes** (screenshots, another agent) | "Map present" reported for 10 hours while every reviewer saw blank maps |
+| 10 | **Give agents their own environment** | Agents delete people's data and fight over connections |
+
+The reasoning and the numbers behind each one are in
+[`principles.md`](.agents/skills/swarm-playbook/references/principles.md).
+
+## Life of an issue
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant W as dev-3
+  participant GH as GitHub
+  participant R as reviewer
+  participant L as merge lock
+  participant M as main
+  W->>GH: ready.sh, then claim.sh 12 dev-3 (label claimed:dev-3)
+  W->>W: git switch -c issue-12 origin/main, implement, test
+  W->>GH: push branch issue-12
+  W->>R: @reviewer [review] #35;12 issue-12
+  R->>R: read issue + diff against spec and AGENTS.md
+  R-->>W: [reviewed] #35;12 approve, or file:line points to fix
+  W->>W: land.sh 12: rebase + full check (outside the lock)
+  W->>L: acquire (LOCK_IN)
+  W->>M: rebase + quick check + push with Fixes #35;12
+  W->>L: release (LOCK_OUT, seconds later)
+  W->>W: full check again on what was pushed
+  M-->>GH: issue #35;12 closes
+  W->>GH: ready.sh, claim the next issue (no coordinator needed)
+```
+
+## The coordinator's loop
+
+```mermaid
+flowchart TB
+  Wake(["woken by the board<br/>or a sweep ending"]) --> Fill{"ready issues ><br/>idle workers?"}
+  Fill -- yes --> Add["add workers<br/>(12 to start, +6 per 10 min,<br/>30 agents max)"]
+  Fill -- no --> Stuck
+  Add --> Stuck{"approved > 30 min<br/>but not merged?"}
+  Stuck -- yes --> Take["hand it to a fresh worker:<br/>land the approved branch"]
+  Stuck -- no --> Retire
+  Take --> Retire{"[idle] or [retire]<br/>posted?"}
+  Retire -- yes --> Kill["kill, free its claims,<br/>replace if work waits"]
+  Retire -- no --> Sweep
+  Kill --> Sweep{"sweep due?"}
+  Sweep -- yes --> Launch["run_workflow ux_sweep.py"]
+  Sweep -- no --> End(["end the turn"])
+  Launch --> End
+```
+
+## What's in this repository
+
+```
+.agents/skills/swarm-playbook/     the agy skill (works when you run agy in a project that has it)
+  SKILL.md                         the coordinator's playbook
+  references/briefs.md             worker and reviewer briefs to paste
+  references/principles.md         why each rule exists, with the benchmark numbers
+  scripts/ready.sh                 list ready issues, best first
+  scripts/claim.sh                 claim an issue with a label; exactly one of two racers wins
+  scripts/land.sh                  rebase, check, lock, quick check, push, re-check
+  scripts/ux_sweep.py              the finder: a run_workflow script with built-in limits
+  templates/                       AGENTS.md and sweep.md to start a project of your own
+tools/
+  new_project.sh                   create a GitHub repo from a template, install the skill, file the backlog
+  seed_issues.py                   file a backlog.md as issues #1..#N with "Blocked by:" lines
+examples/
+  01-hello-swarm/                  5 issues, 10-20 minutes, Python standard library only
+  02-live-ai-concierge/            the real one: spec, 12 UI screenshots, scaffold, 92-issue backlog
+```
+
+## Try it
+
+**1. The five-minute version.** Needs `agy`, `gh` (logged in), `git` and
+Python 3.10+.
+
+```bash
+git clone https://github.com/kazunori279/agy-swarm-playbook
+cd agy-swarm-playbook
+tools/new_project.sh examples/01-hello-swarm/template examples/01-hello-swarm/backlog.md <you>/hello-swarm --private
+cd hello-swarm && agy
+```
+
+and paste the `/swarm` line from [examples/01-hello-swarm](examples/01-hello-swarm/README.md).
+You will see a worker claim #1, a reviewer approve it, `land.sh` take the lock
+for a few seconds, and then three workers pick up #2-#4 in parallel on their
+own.
+
+**2. The real project.** [examples/02-live-ai-concierge](examples/02-live-ai-concierge/README.md)
+builds a voice concierge (Gemini Live API, ADK, maps, routes, weather, search)
+from a scaffold and 92 issues. Start with "P0 issues only".
+
+**3. Your own project.** Copy `.agents/skills/swarm-playbook/` into your
+repository's `.agents/skills/`, start `AGENTS.md` and `.agents/swarm/sweep.md`
+from the templates, make sure `make verify` and `make verify-fast` exist
+(or set `VERIFY` / `VERIFY_FAST` for `land.sh`), file your backlog with
+`tools/seed_issues.py`, and start `/swarm` with a line that mentions the
+swarm-playbook skill.
+
+## Checklist before a long run
+
+- [ ] Issues with priority labels and `Blocked by:` lines; `ready.sh` lists what can start now
+- [ ] `make verify` passes without network or credentials; `make verify-fast` runs in under a minute and includes a smoke test made of past outages
+- [ ] `AGENTS.md` with the project rules every agent must follow
+- [ ] A spec that decides the choices you care about (services, data sources, error behavior)
+- [ ] A deployment of the app for the agents alone, if there is an app
+- [ ] `.agents/swarm/sweep.md` with how to test and a list of journeys
+- [ ] Credentials that will not expire mid-run; a model quota that fits 12-30 agents
+
+## When not to use a swarm
+
+On the benchmark's backlog, a single agent (`/goal`) reached about 97% of the
+best swarm's score at about 12% of the cost; quality did not depend on the
+model, but speed and cost did. Use a swarm when you need the extra quality,
+stability or throughput. `/swarm` as shipped is also excellent, without any of
+this, for short parallel read-only work: auditing a spec for contradictions,
+investigating a regression from several angles, reviewing a large diff.
+
+## Where the numbers come from
+
+A benchmark that gave agy teams the same spec, scaffold and 92-issue backlog
+(`examples/02-live-ai-concierge`) and let each run for 12 hours, with a
+simulated product owner, QA checks and periodic audits by fresh reviewers
+scoring the deployed app out of 100. About 80 runs compared single agents,
+swarms, workflows and third-party harnesses. The setup packaged here was the
+most stable at the top (audit scores 81-83 on Gemini models, 135-150 issues
+closed per 12 hours). Your mileage will vary with the project and the model;
+the failure modes are what transfer.
+
+## License
+
+Apache 2.0. See [LICENSE](LICENSE).
