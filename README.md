@@ -9,6 +9,9 @@ that works for hours, not minutes: the practices that held up over multiple
 twelve-hour benchmark runs, packaged as an agy skill, with a five-minute
 example and a real 92-issue project to try them on.
 
+> **Note:** This is a personal project, not an official Google product. It is
+> not supported by Google, and Google makes no warranties about it.
+
 > `/swarm` is built for a task that takes 3-20 minutes. Stretched to a whole
 > backlog, the coordinator becomes the bottleneck, the board fills up, and
 > nobody finds the next piece of work. The fix is not a better prompt; it is
@@ -208,3 +211,5 @@ the failure modes are what transfer.
 ## License
 
 Apache 2.0. See [LICENSE](LICENSE).
+
+This is a personal project and not an official Google product.
