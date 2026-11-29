@@ -141,7 +141,7 @@ cd hello-swarm && agy
 
 **2. 実際のプロジェクト。** [examples/02-live-ai-concierge](examples/02-live-ai-concierge/README.md) は、音声のコンシェルジュ（Gemini Live API、ADK、地図、経路、天気、検索）を、雛形と 92 件の issue から作ります。まずは「P0 の issue だけ」で始めてください。
 
-**3. 自分のプロジェクト。** `.agents/skills/swarm-playbook/` を自分のリポジトリの `.agents/skills/` にコピーし、テンプレートから `AGENTS.md` と `.agents/swarm/sweep.md` を作ります。`make verify` と `make verify-fast` を用意し（または `land.sh` 用に `VERIFY` と `VERIFY_FAST` を設定し）、`tools/seed_issues.py` で backlog を issue にして、swarm-playbook スキルに触れた `/swarm` の行で始めます。
+**3. 自分のプロジェクト。** `.agents/skills/swarm-playbook/` を自分のリポジトリの `.agents/skills/` にコピーし、テンプレートから `AGENTS.md` と `.agents/swarm/sweep.md` を作ります。`make verify` と `make verify-fast` を用意し（または `land.sh` 用に `VERIFY` と `VERIFY_FAST` を設定し）、`tools/seed_issues.py` で backlog を issue にして、swarm-playbook スキルに触れた `/swarm` の行で始めます。skill は Web アプリを前提にしていません。sweep は `sweep.md` に書いた試し方（UI、CLI、HTTP API、ライブラリ）で試します。LLM やライブ API を呼ぶプロジェクトでは、`sweep.md` の「Real-service checks」と `make verify-live` も用意してください。にせもののモデルを使うテストでは、本物のモデルがどう判断するかはわかりません（[principles.md](.agents/skills/swarm-playbook/references/principles.md#check-a-models-decisions-against-the-real-model)、英語）。
 
 ## 長時間の実行の前に
 
@@ -151,6 +151,7 @@ cd hello-swarm && agy
 - [ ] 品質に効く選択（使うサービス、データの出どころ、エラー時の振る舞い）を仕様が決めている
 - [ ] アプリがあるなら、エージェント専用のデプロイ先がある
 - [ ] 試し方と journey の一覧を書いた `.agents/swarm/sweep.md` がある
+- [ ] LLM やライブ API を呼ぶなら、`sweep.md` に本物のサービスでの確かめがあり、`make verify-live` がある
 - [ ] 途中で資格情報が切れない。12〜30 体のエージェントに足りるモデルの quota がある
 
 ## swarm を使わないほうがよい場面

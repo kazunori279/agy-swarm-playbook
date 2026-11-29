@@ -1,11 +1,15 @@
-# ux_sweep.py: a sweep for agy's run_workflow that tests the running app the way a user
-# would and files what it finds as GitHub issues. The swarm fixes them.
+# ux_sweep.py: a sweep for agy's run_workflow that uses the running project the way its users
+# would (a UI, a CLI, an API or a library: whatever "How to test" describes) and files what
+# it finds as GitHub issues. The swarm fixes them.
 #
 #   run_workflow(ScriptPath="<repo>/.agents/skills/swarm-playbook/scripts/ux_sweep.py",
 #                Description="UX sweep", Args={})
 #
 # It reads <repo>/.agents/swarm/sweep.md: a "## How to test" section (how to reach the app,
-# which tools to use) and a "## Journeys" list ("- ..." lines, one journey group each). It
+# which tools to use), a "## Journeys" list ("- ..." lines, one journey group each) and an
+# optional "## Real-service checks" list: requests that go through a non-deterministic
+# service the tests replace with fakes (an LLM, a live API), each asked several times and in
+# several wordings, reported as passes out of tries. It
 # starts one test agent per journey group (at most `agents`, default 10; `after_seeds`,
 # default 5, once the seed backlog is done, rotating through the groups), each filing
 # user-visible problems as `ux-found` issues (`regression` when a recent merge broke
@@ -52,13 +56,15 @@ def read_config():
     text = CONFIG.read_text()
     how = re.search(r"^## How to test\s*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
     jour = re.search(r"^## Journeys\s*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    real = re.search(r"^## Real-service checks\s*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
     groups = [
         m.group(1).strip()
         for m in re.finditer(
             r"^\s*(?:-|\d+\.)\s+(.+)$", jour.group(1) if jour else "", re.M
         )
     ]
-    return (how.group(1).strip() if how else ""), groups
+    real_text = re.sub(r"<!--.*?-->", "", real.group(1), flags=re.S).strip() if real else ""
+    return (how.group(1).strip() if how else ""), groups, real_text
 
 
 def gh_json(*a):
@@ -128,23 +134,31 @@ def filed_last_hour():
     return sum(created(i) > time.time() - 3600 for i in issues)
 
 
-def prompt(how, group, cap, tag, since):
+def prompt(how, group, cap, tag, since, real):
     fresh = (
         f"Test the latest main, not whatever this directory has checked out: make a working copy of your own "
         f"(`git fetch origin && git worktree add --detach /tmp/{tag} origin/main`, then work in /tmp/{tag}) "
-        f"and start the app from there, unless \"How to test\" names a deployment of main to use instead. "
+        f"and run the project from there, unless \"How to test\" names a deployment of main to use instead. "
         f"Say in each issue and comment which commit you tested (`git rev-parse --short HEAD`). "
         f"When you finish, remove the working copy (`git worktree remove --force /tmp/{tag}`). "
     )
     retest = (
         f"First, re-test the issues closed since {since} UTC that belong to this group "
         f'(`gh issue list --state closed --search "closed:>={since}"`, then `gh issue view N --comments`): '
-        "repeat each one's steps on the app built from the latest main and reopen any that still fail "
+        "repeat each one's steps on the project built from the latest main and reopen any that still fail "
         '(`gh issue reopen N --comment "..."`), saying what you did and saw. '
     )
+    live = (
+        "Real-service checks: these requests go through a non-deterministic service (a model or a live API) "
+        "that the project's tests replace with fakes, so passing tests prove nothing about them. Run the ones "
+        "that belong to this journey group against the real service, each at least 3 times and in the wordings "
+        "listed (vary language, phrasing and context), and count passes. File or reopen when any try fails, "
+        "and write the count (for example \"2 of 5 passed\") with each failing input and what came back. "
+        "Keep these checks short: they use a shared quota.\n" + real + "\n\n"
+    ) if real else ""
     return f"""UX check: {group}
 
-You are one tester in a UX sweep of this repository's app. Test this journey group the way a user would, with ordinary inputs; do not inject or fake data or errors. Compare what you see with spec/ (and its screenshots, if any).
+You are one tester in a UX sweep of this repository. Use the project the way its users would, through whatever it offers them (a UI, a command line, an HTTP API, a library), with ordinary inputs; do not inject or fake data or errors. Compare what you see with spec/ (and its screenshots or examples, if any).
 
 How to test this app:
 {how}
@@ -152,15 +166,15 @@ How to test this app:
 {fresh}
 
 {retest}
-File each user-visible problem against the spec as one GitHub issue labeled `ux-found` and `P2` (`P1` only when a core task of the spec fails; at most 2 P1 from you). Something that worked before and a recent merge broke is labeled `regression` and `P1` instead, naming the commit if you can tell. Write behavior only: what you did, what you expected (cite the spec), what you saw, and a screenshot path if you took one; no guesses about the cause, no code. End every issue body with the line `Found by: {tag}`. Search first (`gh issue list --state all --search "<words>"`) and never file a duplicate. File at most {cap} issues. Do not change code. You have about {SECONDS // 60} minutes: file each problem as soon as you have confirmed it, stop any background process you started, and call `finish` before the time is up with {{"filed": [<issue numbers>], "summary": "<one line>"}}."""
+{live}File each user-visible problem against the spec as one GitHub issue labeled `ux-found` and `P2` (`P1` only when a core task of the spec fails; at most 2 P1 from you). Something that worked before and a recent merge broke is labeled `regression` and `P1` instead, naming the commit if you can tell. Write behavior only: what you did, what you expected (cite the spec), what you saw, and the evidence (a screenshot path, the command and its output, or the request and the response); no guesses about the cause, no code. End every issue body with the line `Found by: {tag}`. Search first (`gh issue list --state all --search "<words>"`) and never file a duplicate. File at most {cap} issues. Do not change code. You have about {SECONDS // 60} minutes: file each problem as soon as you have confirmed it, stop any background process you started, and call `finish` before the time is up with {{"filed": [<issue numbers>], "summary": "<one line>"}}."""
 
 
 async def one(job):
-    how, group, cap, tag, since = job
+    how, group, cap, tag, since, real = job
     try:
         return await asyncio.wait_for(
             agent(
-                prompt(how, group, cap, tag, since), RESULT, role=f"UX: {group[:40]}"
+                prompt(how, group, cap, tag, since, real), RESULT, role=f"UX: {group[:40]}"
             ),
             SECONDS + 60,
         )
@@ -177,7 +191,7 @@ async def one(job):
         }
 
 
-how, groups = read_config()
+how, groups, real = read_config()
 if not groups:
     raise SystemExit(f"no journeys: add a '## Journeys' list to {CONFIG}")
 try:
@@ -213,7 +227,7 @@ else:
         f"sweep: {n} agents, at most {cap} new issues each ({ready} ready, {seeds} seed issues open)"
     )
     results = await parallel(
-        [(how, g, cap, f"sweep-{stamp}-{x + 1}", since) for x, g in enumerate(jobs)],
+        [(how, g, cap, f"sweep-{stamp}-{x + 1}", since, real) for x, g in enumerate(jobs)],
         one,
     )
     for g, r in zip(jobs, results):

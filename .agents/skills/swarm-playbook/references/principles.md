@@ -102,6 +102,43 @@ fixed route steps); no network or credentials in tests; never put
 user-controlled text into a templated instruction; do not replace browser
 built-ins to make a library behave.
 
+## Check a model's decisions against the real model
+
+Projects that call an LLM or a live API have a class of bug no test in
+`make verify` can catch: the tests replace the model with a fake, so they check
+the code around the model, not what the model does. In the playbook's own trial
+run on examples/02-live-ai-concierge, the last two open issues were both of this
+kind, and they took the final hour:
+
+- With a location saved as "Kanazawa", the real model called the weather tool
+  with `"Kanazawa, Iwate"`. The code matched the saved location only against
+  the forms the tests passed ("here", "Kanazawa"), so the card never appeared.
+  Unit tests with a fake model passed.
+- A rewrite of the prompt sent to the Maps grounding tool made the real model
+  stop returning grounding data, so places searches came back empty: 7 of 7
+  tries failed. The fake model ignores the prompt, so every test still passed,
+  and the one real-model end-to-end test asked a single fixed question and
+  passed on the try it got.
+
+Only the UX sweep found them, because it was the one step that used the real
+model with varied inputs: two languages, "here" and "nearby", several place
+names, a location changed mid-conversation. Three rules follow, all optional
+for projects without such a service:
+
+1. **List real-service checks in sweep.md.** For each behaviour that depends on
+   the model's choices, name the request and the variations to try. Sweep
+   agents run each at least three times and report passes out of tries; one
+   pass proves little when the answer varies from try to try.
+2. **Workers check prompt and tool changes on the real service before review.**
+   A change to a prompt, a tool description or how tool arguments are read is
+   run against the real service (`make verify-live` or the project's
+   equivalent) a few times in a few wordings, with the count on the issue.
+3. **Reviewers reject such changes without that count.** The diff's tests use
+   fakes, so they say nothing about the behaviour being changed.
+
+Keep these checks few and short: they spend a quota shared with everything
+else that calls the service.
+
 ## Judge with fresh eyes
 
 A check that only asks whether an element exists misses what a user sees: a

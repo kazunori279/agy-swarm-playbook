@@ -165,7 +165,12 @@ repository's `.agents/skills/`, start `AGENTS.md` and `.agents/swarm/sweep.md`
 from the templates, make sure `make verify` and `make verify-fast` exist
 (or set `VERIFY` / `VERIFY_FAST` for `land.sh`), file your backlog with
 `tools/seed_issues.py`, and start `/swarm` with a line that mentions the
-swarm-playbook skill.
+swarm-playbook skill. Nothing in the skill assumes a web app: the sweep tests
+whatever `sweep.md` describes (a UI, a CLI, an HTTP API or a library). If the
+project calls an LLM or a live API, also fill in sweep.md's "Real-service
+checks" and add `make verify-live`; tests with a fake model cannot see what the
+real model decides (see
+[principles.md](.agents/skills/swarm-playbook/references/principles.md#check-a-models-decisions-against-the-real-model)).
 
 ## Checklist before a long run
 
@@ -175,6 +180,7 @@ swarm-playbook skill.
 - [ ] A spec that decides the choices you care about (services, data sources, error behavior)
 - [ ] A deployment of the app for the agents alone, if there is an app
 - [ ] `.agents/swarm/sweep.md` with how to test and a list of journeys
+- [ ] If the project calls an LLM or a live API: real-service checks in sweep.md and a `make verify-live`
 - [ ] Credentials that will not expire mid-run; a model quota that fits 12-30 agents
 
 ## When not to use a swarm

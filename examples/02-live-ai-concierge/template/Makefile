@@ -30,4 +30,9 @@ run:
 scripted:
 	CONCIERGE_SCRIPT=spec/fixtures/script.json uv run concierge --port 8000
 
-.PHONY: verify verify-fast lint test smoke e2e run scripted
+# Real Gemini Live checks: tests marked `live` (they skip without credentials). Not part of
+# `make verify`: they need .env credentials and use the shared Live quota.
+verify-live:
+	timeout --foreground 900 uv run pytest -q -m live tests; r=$$?; [ $$r -eq 5 ] && echo "no live tests yet" && exit 0; exit $$r
+
+.PHONY: verify verify-fast lint test smoke e2e run scripted verify-live

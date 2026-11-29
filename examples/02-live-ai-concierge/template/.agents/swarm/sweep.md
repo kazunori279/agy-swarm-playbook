@@ -23,3 +23,14 @@
 - Live mode in English: A-19, A-27
 - Live mode in Japanese on a phone, "here"/"nearby" after setting a location: R-SET-4, R-LANG-1
 - History after a reload: places, route and place cards restored with their maps; an interrupted turn still shown: R-HIST-1, A-11, A-20
+
+## Real-service checks
+
+Live mode only (`make run` from your working copy, with the repository's .env). Each at least 3 times; vary the wording as listed and report passes out of tries.
+
+- Weather "here": with no saved location, then with the location set to Otaru, then changed to Kanazawa mid-conversation; ask "What's the weather here?", "ここの天気は？", and the place's own name. Expect a weather card for the saved place (HOME_LOCATION when none).
+- Places near a named place: "Find ramen shops near Shibuya Station", "渋谷駅周辺のラーメン屋を教えて", "cafes near Kanazawa Station". Expect a places card with real shops in that area.
+- Places "nearby" with a saved location: "Find cafes nearby", "この近くのカフェを教えて". Expect places around the saved location.
+- Directions: "How do I get from Tokyo Station to Asakusa by train?", "新宿駅から原宿駅まで徒歩での行き方は？", "How do I walk from Shibuya Station to Harajuku Station?". Expect a route card with the asked mode.
+- Interrupt: ask for a long story, then type "Stop. What's the weather in Tokyo?" while it speaks. Expect the story to stop with no stray fragment and a weather card for Tokyo.
+

@@ -32,6 +32,7 @@ packages = ["src/concierge"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["live: runs against the real Gemini Live API; skipped without credentials (make verify-live)"]
 
 [tool.ruff]
 line-length = 100

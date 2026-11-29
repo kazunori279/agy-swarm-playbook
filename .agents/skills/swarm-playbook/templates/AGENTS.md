@@ -6,6 +6,7 @@ Build what `spec/REQUIREMENTS.md` describes. `spec/ACCEPTANCE.md` says when it i
 
 - `make verify`: the full check (lint, unit tests, browser or integration tests). A change is done when it passes. It must pass without network access or credentials.
 - `make verify-fast`: the quick check that runs inside the merge lock: lint, unit tests with a time limit, and one smoke test that covers what broke `main` before. Keep it under a minute.
+- `make verify-live` (only if the project calls a model or a live API): a few short requests against the real service, each run several times, reporting passes out of tries. It needs credentials and uses quota, so it is not part of `make verify`; run it when a change touches what the model decides.
 
 ## Rules
 
