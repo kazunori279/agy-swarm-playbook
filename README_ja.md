@@ -2,6 +2,8 @@
 
 [English](README.md) | 日本語
 
+![agy swarm playbook の全体像：GitHub の issue、/swarm のワーカーとレビュー担当、main、動いているアプリ、新しい issue を立てる UX sweep](docs/images/overview-ja.png)
+
 [agy](https://antigravity.google) の `/swarm` を、数分ではなく何時間も動き続ける開発チームとして使うための手引きです。12 時間のベンチマークを約 80 回走らせて効いた方法を、agy のスキルにまとめました。5 分で試せる例と、92 件の issue がある実際のプロジェクトも付けています。
 
 > `/swarm` は、3〜20 分で終わる仕事のための作りです。backlog 全体に広げると、まとめ役が詰まり、掲示板があふれ、次の仕事を誰も見つけなくなります。直すべきはプロンプトではなく、状態と決まった処理を swarm の外に出すことです。

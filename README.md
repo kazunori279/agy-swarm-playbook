@@ -2,6 +2,8 @@
 
 English | [日本語](README_ja.md)
 
+![agy swarm playbook overview: GitHub issues, issue workers and a reviewer under /swarm, main, the running app, and a UX sweep that files new issues](docs/images/overview-en.png)
+
 How to run [agy](https://antigravity.google) `/swarm` as a development team
 that works for hours, not minutes: the practices that held up over about 80
 twelve-hour benchmark runs, packaged as an agy skill, with a five-minute
