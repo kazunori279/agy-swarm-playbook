@@ -5,7 +5,7 @@ English | [日本語](README_ja.md)
 ![agy swarm playbook overview: GitHub issues, issue workers and a reviewer under /swarm, main, the running app, and a UX sweep that files new issues](docs/images/overview-en.png)
 
 How to run [agy](https://antigravity.google) `/swarm` as a development team
-that works for hours, not minutes: the practices that held up over about 80
+that works for hours, not minutes: the practices that held up over multiple
 twelve-hour benchmark runs, packaged as an agy skill, with a five-minute
 example and a real 92-issue project to try them on.
 
@@ -199,7 +199,7 @@ investigating a regression from several angles, reviewing a large diff.
 A benchmark that gave agy teams the same spec, scaffold and 92-issue backlog
 (`examples/02-live-ai-concierge`) and let each run for 12 hours, with a
 simulated product owner, QA checks and periodic audits by fresh reviewers
-scoring the deployed app out of 100. About 80 runs compared single agents,
+scoring the deployed app out of 100. Multiple runs compared single agents,
 swarms, workflows and third-party harnesses. The setup packaged here was the
 most stable at the top (audit scores 81-83 on Gemini models, 135-150 issues
 closed per 12 hours). Your mileage will vary with the project and the model;

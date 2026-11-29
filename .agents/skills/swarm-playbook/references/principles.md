@@ -2,7 +2,7 @@
 
 These rules come from a benchmark that ran agy teams for 12 hours at a time on
 the same 92-issue backlog (examples/02-live-ai-concierge), comparing harness
-designs over about 80 runs. Each rule below fixed a failure that cost score or
+designs over multiple runs. Each rule below fixed a failure that cost score or
 production time. The numbers are from that benchmark; your project will
 differ, but the failure modes are general.
 
