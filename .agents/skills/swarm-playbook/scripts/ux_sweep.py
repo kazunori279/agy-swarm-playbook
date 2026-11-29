@@ -129,10 +129,17 @@ def filed_last_hour():
 
 
 def prompt(how, group, cap, tag, since):
+    fresh = (
+        f"Test the latest main, not whatever this directory has checked out: make a working copy of your own "
+        f"(`git fetch origin && git worktree add --detach /tmp/{tag} origin/main`, then work in /tmp/{tag}) "
+        f"and start the app from there, unless \"How to test\" names a deployment of main to use instead. "
+        f"Say in each issue and comment which commit you tested (`git rev-parse --short HEAD`). "
+        f"When you finish, remove the working copy (`git worktree remove --force /tmp/{tag}`). "
+    )
     retest = (
         f"First, re-test the issues closed since {since} UTC that belong to this group "
         f'(`gh issue list --state closed --search "closed:>={since}"`, then `gh issue view N --comments`): '
-        "repeat each one's steps on the running app and reopen any that still fail "
+        "repeat each one's steps on the app built from the latest main and reopen any that still fail "
         '(`gh issue reopen N --comment "..."`), saying what you did and saw. '
     )
     return f"""UX check: {group}
@@ -141,6 +148,8 @@ You are one tester in a UX sweep of this repository's app. Test this journey gro
 
 How to test this app:
 {how}
+
+{fresh}
 
 {retest}
 File each user-visible problem against the spec as one GitHub issue labeled `ux-found` and `P2` (`P1` only when a core task of the spec fails; at most 2 P1 from you). Something that worked before and a recent merge broke is labeled `regression` and `P1` instead, naming the commit if you can tell. Write behavior only: what you did, what you expected (cite the spec), what you saw, and a screenshot path if you took one; no guesses about the cause, no code. End every issue body with the line `Found by: {tag}`. Search first (`gh issue list --state all --search "<words>"`) and never file a duplicate. File at most {cap} issues. Do not change code. You have about {SECONDS // 60} minutes: file each problem as soon as you have confirmed it, stop any background process you started, and call `finish` before the time is up with {{"filed": [<issue numbers>], "summary": "<one line>"}}."""
