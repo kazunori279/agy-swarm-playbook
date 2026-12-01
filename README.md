@@ -12,9 +12,10 @@ example and a real 92-issue project to try them on.
 > **Note:** This is a personal project, not an official Google product. It is
 > not supported by Google, and Google makes no warranties about it.
 
-> `/swarm` is built for a task that takes 3-20 minutes. Stretched to a whole
-> backlog, the coordinator becomes the bottleneck, the board fills up, and
-> nobody finds the next piece of work. The fix is not a better prompt; it is
+> `/swarm` is built for broad tasks that take minutes to hours (its docs give
+> that as the typical horizon). Stretched to a whole backlog for twelve hours,
+> the coordinator becomes the bottleneck, the board fills up, and nobody finds
+> the next piece of work. The fix is not a better prompt; it is
 > moving state and mechanics out of the swarm.
 
 ## The idea in one picture
