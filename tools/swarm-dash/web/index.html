@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>swarm-dash</title>
+<style>
+:root {
+  --page: #070707; --chrome: #111113; --cell: #131217; --cell2: #16151a; --line: rgba(255,255,255,.07);
+  --line2: rgba(255,255,255,.12); --text: #ececee; --muted: #8a8a8f; --dim: #5d5d63; --live: #7fb36a;
+  --msg: #6f8fcb; --wait: #d4c04a; --code: #262e36; --red: #d4706f; --amber: #d9a441; --green: #7fb36a;
+  --coord: #e0a63c;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--chrome); color: var(--text);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.app { margin: 8px; min-height: calc(100vh - 16px); background: var(--page); border: 1px solid #1b1b1f;
+  border-radius: 10px; padding: 18px 0 40px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: .1px; }
+h1 .sub { color: var(--muted); font-weight: 400; margin-left: 8px; font-size: 12px; }
+.live { color: var(--text); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); display: inline-block; }
+.live.off .dot { background: var(--dim); } .live.off { color: var(--muted); }
+nav.tabs { display: flex; gap: 22px; margin-top: 14px; border-bottom: 1px solid var(--line); padding: 0 28px;
+  max-width: 1180px; margin-left: auto; margin-right: auto; overflow-x: auto; }
+nav.tabs a { color: var(--muted); padding: 8px 0 9px; cursor: pointer; white-space: nowrap; font-weight: 500;
+  border-bottom: 1.5px solid transparent; text-decoration: none; user-select: none; }
+nav.tabs a:hover { color: var(--text); }
+nav.tabs a.on { color: var(--text); border-bottom-color: var(--text); }
+nav.tabs a .n { color: var(--muted); margin-left: 5px; font-weight: 400; }
+.strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin: 16px 0 6px; }
+.stat { background: var(--cell); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px 8px; min-height: 58px; }
+.stat .k { color: var(--muted); font-size: 11px; }
+.stat .v { font-size: 17px; font-weight: 600; margin-top: 1px; white-space: nowrap; }
+.stat .v small { font-size: 11px; color: var(--muted); font-weight: 400; margin-left: 3px; }
+.stat.alerts { cursor: pointer; }
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; border-radius: 99px;
+  padding: 1px 8px; margin-right: 4px; }
+.badge.red { background: rgba(212,112,111,.16); color: #ef9d9c; } .badge.amber { background: rgba(217,164,65,.15); color: #e7c27a; }
+.badge.ok { background: rgba(127,179,106,.13); color: #a6d08f; }
+.replay { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; }
+.replay button { background: none; border: 0; color: var(--muted); width: 26px; height: 26px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.replay button:hover { color: var(--text); }
+.replay button.play { background: #1d1c21; color: var(--text); }
+.replay input[type=range] { flex: 1; -webkit-appearance: none; appearance: none; height: 2px; background: #3a3a40;
+  border-radius: 2px; outline: none; }
+.replay input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; border-radius: 50%; background: #fff; cursor: pointer; }
+.replay input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: #fff; cursor: pointer; }
+.replay .golive { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+.replay .golive .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+.replay .golive.on { color: var(--text); } .replay .golive.on .dot { background: var(--live); }
+.rinfo { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; margin-bottom: 8px; min-height: 26px; }
+.rinfo b { color: var(--text); font-weight: 600; }
+.pills { display: inline-flex; background: #141317; border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+.pills a { padding: 3px 10px; border-radius: 6px; color: var(--muted); cursor: pointer; font-size: 12px; user-select: none; }
+.pills a.on { background: #26252b; color: var(--text); }
+section { display: none; } section.on { display: block; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.card { background: var(--cell); border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px; margin-bottom: 14px; min-width: 0; }
+.card h2 { font-size: 13px; font-weight: 600; margin: 0 0 2px; }
+.card .note { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
+.card svg { display: block; width: 100%; height: auto; overflow: visible; }
+.kpis { display: flex; flex-wrap: wrap; gap: 22px; margin: 6px 0 4px; }
+.kpi .v { font-size: 20px; font-weight: 600; } .kpi .k { color: var(--muted); font-size: 11px; }
+.kpi .v small { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 2px; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th { text-align: left; color: var(--muted); font-weight: 500; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.verdict { display: inline-block; border-radius: 99px; padding: 2px 11px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.verdict.solved { background: rgba(127,179,106,.14); color: #a6d08f; }
+.verdict.partly { background: rgba(212,192,74,.13); color: #e0d07d; }
+.verdict.not { background: rgba(212,112,111,.14); color: #ef9d9c; }
+.verdict.unknown { background: #1c1b20; color: var(--muted); }
+.muted { color: var(--muted); } .dim { color: var(--dim); }
+.alert { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.alert:last-child { border-bottom: 0; }
+.alert .d { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex: none; }
+.alert .d.red { background: var(--red); } .alert .d.amber { background: var(--amber); }
+.alert .t { font-weight: 600; } .alert a { color: var(--msg); text-decoration: none; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 12px; margin-top: 6px; align-items: center; }
+.legend i { display: inline-block; width: 14px; height: 0; border-top: 1.5px solid; vertical-align: middle; margin-right: 6px; }
+.legend i.dash { border-top-style: dashed; }
+.legend i.box { width: 10px; height: 10px; border: 0; border-radius: 2px; margin-top: -2px; }
+.card .legend svg, .legend svg { display: inline-block; width: 10px; height: 10px; vertical-align: -1px; margin-right: 4px; overflow: visible; }
+.card h2 input { font-weight: 400; }
+.msg { background: var(--cell); border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; margin-bottom: 8px; }
+.msg.sel { border-color: rgba(255,255,255,.28); background: var(--cell2); }
+.msg .h { display: flex; gap: 8px; align-items: baseline; }
+.msg .a { font-weight: 600; } .msg .to { color: var(--muted); font-size: 12px; } .msg .tm { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.msg .b { margin-top: 4px; white-space: pre-wrap; word-break: break-word; color: #d9d9dc; }
+.msg .b code, .chip { background: var(--code); color: #cfd8e3; border-radius: 4px; padding: 0 5px; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.msg .b .m { background: var(--code); border-radius: 4px; padding: 0 4px; font-weight: 600; color: #e6e6e9; }
+.msgs { max-height: 640px; overflow-y: auto; padding-right: 4px; }
+input.filter { background: #141317; border: 1px solid var(--line); border-radius: 7px; color: var(--text); padding: 5px 9px; font: inherit; width: 220px; outline: none; }
+.err { background: rgba(212,112,111,.12); color: #ef9d9c; border-radius: 8px; padding: 6px 10px; margin: 10px 0; font-size: 12px; display: none; }
+.empty { color: var(--muted); padding: 22px 0; text-align: center; }
+.src { display: inline-flex; align-items: center; gap: 5px; margin-right: 14px; font-size: 12px; color: var(--muted); }
+.src .d { width: 6px; height: 6px; border-radius: 50%; background: var(--green); } .src.bad .d { background: var(--red); }
+.src.off .d { background: var(--dim); }
+.bar { height: 7px; border-radius: 3px; background: #2a2930; } .bar > span { display: block; height: 100%; border-radius: 3px; }
+svg text { font-family: inherit; }
+.tip { position: fixed; pointer-events: none; background: #1c1b21; border: 1px solid var(--line2); border-radius: 8px; padding: 6px 9px;
+  font-size: 12px; max-width: 360px; z-index: 9; display: none; white-space: pre-wrap; }
+.est { color: var(--muted); font-size: 11px; border: 1px solid var(--line2); border-radius: 99px; padding: 0 7px; margin-left: 6px; font-weight: 400; }
+footer { color: var(--dim); font-size: 11px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="wrap">
+    <header>
+      <h1 id="title">swarm-dash<span class="sub"></span></h1>
+      <div class="live" id="live"><span class="dot"></span><span>Live</span></div>
+    </header>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="wrap">
+    <div class="err" id="err"></div>
+    <div class="strip" id="strip"></div>
+    <div class="replay" id="replay">
+      <button id="rFirst" title="Start"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 1v10M10 1 4 6l6 5z" fill="currentColor" stroke="currentColor" stroke-width="1.4"/></svg></button>
+      <button id="rPrev" title="Previous post"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M8 1 3 6l5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <button id="rPlay" class="play" title="Play"><svg width="12" height="12" viewBox="0 0 12 12" id="rPlayIcon"><path d="M3 1.5v9l7.5-4.5z" fill="currentColor"/></svg></button>
+      <button id="rNext" title="Next post"><svg width="12" height="12" viewBox="0 0 12 12"><path d="m4 1 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <input type="range" id="rSlider" min="0" max="1000" value="1000">
+      <span class="golive on" id="rLive"><span class="dot"></span>Live</span>
+    </div>
+    <div class="rinfo"><span id="rText"></span><span id="rRight"></span></div>
+    <main id="main"></main>
+    <footer id="foot"></footer>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+<script id="embedded" type="application/json">null</script>
+<script>
+"use strict";
+const EMB = JSON.parse(document.getElementById("embedded").textContent);
+const $ = (id) => document.getElementById(id);
+let S = null, cursor = null, tab = location.hash.slice(1) || "overview", graphMode = "hive", boardMode = "tag";
+let laneMode = "all", playing = null, selSeq = null, boardFilter = "";
+const TABS = [["overview", "Overview"], ["timeline", "Timeline"], ["graph", "Graph"], ["flow", "Flow"],
+  ["merge", "Merge queue"], ["board", "Board"], ["cost", "Cost"], ["quality", "Quality"], ["scorecard", "Scorecard"]];
+const C = { msg: "#6f8fcb", wait: "#d4c04a", done: "#77777d", red: "#d4706f", green: "#7fb36a", amber: "#d9a441",
+  grid: "#1c1c21", axis: "#66666c", text: "#ececee", muted: "#8a8a8f", coord: "#e0a63c", teal: "#5fb3b3" };
+const KINDC = { "seed": "#9a9aa0", "ux-found": "#c86fb4", "regression": "#d4706f", "owner-request": "#e0a63c" };
+
+// ---------- formatting ----------
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function dur(s) {
+  if (s == null || isNaN(s)) return "–";
+  s = Math.max(0, Math.round(s));
+  if (s < 60) return s + "s";
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`;
+}
+const clock = (t) => t ? new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "–";
+const clockS = (t) => t ? new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "–";
+const num = (v, d = 0) => v == null ? "–" : Number(v).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d });
+const pct = (v) => v == null ? "–" : Math.round(v * 100) + "%";
+const usd = (v) => v == null ? "–" : "$" + (v >= 100 ? num(v, 0) : num(v, 2));
+const tok = (v) => v == null ? "–" : v >= 1e9 ? num(v / 1e9, 2) + "B" : v >= 1e6 ? num(v / 1e6, 1) + "M" : v >= 1e3 ? num(v / 1e3, 1) + "k" : String(v);
+const short = (s, n) => (s || "").length > n ? s.slice(0, n - 1) + "…" : (s || "");
+
+// ---------- time cursor ----------
+const T0 = () => S.meta.start, T1 = () => S.meta.now;
+const now = () => cursor ?? T1();
+function posts() { return (S && S.board && S.board.messages) || []; }
+function postIndexAt(t) { const p = posts(); let k = -1; for (let i = 0; i < p.length; i++) { if (p[i].t <= t) k = i; else break; } return k; }
+
+// ---------- SVG helpers ----------
+function scaleX(t0, t1, x0, x1) { const span = Math.max(1, t1 - t0); return (t) => x0 + (Math.min(Math.max(t, t0), t1) - t0) / span * (x1 - x0); }
+function niceMax(v) { if (!v || v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p; return 10 * p; }
+function timeTicks(t0, t1, x, y, elapsed) {
+  const span = t1 - t0; let step = 3600;
+  for (const s of [300, 600, 900, 1800, 3600, 7200, 10800, 21600]) { if (span / s <= 8) { step = s; break; } }
+  let out = "", t = elapsed ? t0 : Math.ceil(t0 / step) * step;
+  for (; t <= t1 + 1; t += step) {
+    const label = elapsed ? (t === t0 ? "0" : `+${dur(t - t0).replace(" 00m", "h").replace(/h (\d\d)m/, "h$1")}`) : clock(t);
+    out += `<line x1="${x(t)}" x2="${x(t)}" y1="${y}" y2="${y + 4}" stroke="${C.axis}"/><text x="${x(t)}" y="${y + 15}" fill="${C.axis}" font-size="10" text-anchor="middle">${label}</text>`;
+  }
+  return out;
+}
+function cursorLine(x, y0, y1) {
+  if (cursor == null) return "";
+  return `<line x1="${x(cursor)}" x2="${x(cursor)}" y1="${y0}" y2="${y1}" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>`;
+}
+/* lineChart: series [{pts:[[t,v]], color, dash, step, area, width, label}] */
+function lineChart(o) {
+  const w = o.w || 560, h = o.h || 180, pl = 34, pr = 10, pt = 10, pb = 22;
+  const t0 = o.t0 ?? T0(), t1 = o.t1 ?? T1();
+  const x = scaleX(t0, t1, pl, w - pr);
+  let ymax = o.ymax ?? niceMax(Math.max(1, ...o.series.flatMap((s) => s.pts.map((p) => p[1] ?? 0)), o.hline ? o.hline.v : 0));
+  const y = (v) => h - pb - (Math.min(v, ymax) / ymax) * (h - pt - pb);
+  let g = "";
+  for (const f of [0, .5, 1]) {
+    g += `<line x1="${pl}" x2="${w - pr}" y1="${y(ymax * f)}" y2="${y(ymax * f)}" stroke="${C.grid}"/>`;
+    g += `<text x="${pl - 6}" y="${y(ymax * f) + 3.5}" fill="${C.axis}" font-size="10" text-anchor="end">${o.yfmt ? o.yfmt(ymax * f) : num(ymax * f, ymax < 3 ? 1 : 0)}</text>`;
+  }
+  g += timeTicks(t0, t1, x, h - pb, o.elapsed);
+  if (o.hline) g += `<line x1="${pl}" x2="${w - pr}" y1="${y(o.hline.v)}" y2="${y(o.hline.v)}" stroke="${o.hline.color || C.wait}" stroke-dasharray="4 4" stroke-opacity=".8"/><text x="${w - pr}" y="${y(o.hline.v) - 4}" fill="${o.hline.color || C.wait}" font-size="10" text-anchor="end">${esc(o.hline.label || "")}</text>`;
+  for (const s of o.series) {
+    const pts = s.pts.filter((p) => p[1] != null);
+    if (!pts.length) continue;
+    let d = "";
+    pts.forEach((p, i) => {
+      const X = x(p[0]).toFixed(1), Y = y(p[1]).toFixed(1);
+      if (i === 0) d += `M${X},${Y}`;
+      else if (s.step) d += `H${X}V${Y}`;
+      else d += `L${X},${Y}`;
+    });
+    if (s.extend) d += `H${x(s.extend).toFixed(1)}`;
+    if (s.area) {
+      const last = s.extend ? x(s.extend) : x(pts[pts.length - 1][0]);
+      g += `<path d="${d}V${y(0)}H${x(pts[0][0])}Z" fill="${s.color}" fill-opacity="${s.area}"/>`;
+    }
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width || 1.8}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ""} stroke-linejoin="round"/>`;
+    if (s.dots) for (const p of pts) g += `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="2.6" fill="${s.color}"><title>${esc(clock(p[0]) + "  " + num(p[1], 1))}</title></circle>`;
+  }
+  for (const m of o.marks || []) g += `<line x1="${x(m.t)}" x2="${x(m.t)}" y1="${pt}" y2="${h - pb}" stroke="${m.color}" stroke-dasharray="3 3"/><text x="${x(m.t) + 4}" y="${pt + 9}" fill="${m.color}" font-size="10">${esc(m.label)}</text>`;
+  g += cursorLine(x, pt, h - pb);
+  return `<svg viewBox="0 0 ${w} ${h}">${g}</svg>`;
+}
+function stackChart(o) {  // o.rows [{t, a, b, c}], o.keys [[key,color,label]]
+  const w = o.w || 560, h = o.h || 180, pl = 34, pr = 10, pt = 10, pb = 22, t0 = T0(), t1 = T1();
+  const x = scaleX(t0, t1, pl, w - pr);
+  const tot = o.rows.map((r) => o.keys.reduce((s, k) => s + (r[k[0]] || 0), 0));
+  const ymax = niceMax(Math.max(1, ...tot)), y = (v) => h - pb - v / ymax * (h - pt - pb);
+  let g = "";
+  for (const f of [0, .5, 1]) g += `<line x1="${pl}" x2="${w - pr}" y1="${y(ymax * f)}" y2="${y(ymax * f)}" stroke="${C.grid}"/><text x="${pl - 6}" y="${y(ymax * f) + 3.5}" fill="${C.axis}" font-size="10" text-anchor="end">${num(ymax * f)}</text>`;
+  g += timeTicks(t0, t1, x, h - pb);
+  const base = o.rows.map(() => 0);
+  for (const [k, color] of o.keys) {
+    const top = o.rows.map((r, i) => base[i] + (r[k] || 0));
+    if (o.rows.length) {
+      let d = o.rows.map((r, i) => `${i ? "L" : "M"}${x(r.t).toFixed(1)},${y(top[i]).toFixed(1)}`).join("");
+      d += o.rows.map((r, i) => `L${x(o.rows[o.rows.length - 1 - i].t).toFixed(1)},${y(base[o.rows.length - 1 - i]).toFixed(1)}`).join("") + "Z";
+      g += `<path d="${d}" fill="${color}" fill-opacity=".55" stroke="${color}" stroke-width=".8"/>`;
+    }
+    top.forEach((v, i) => base[i] = v);
+  }
+  g += cursorLine(x, pt, h - pb);
+  return `<svg viewBox="0 0 ${w} ${h}">${g}</svg>`;
+}
+function barChart(vals, o = {}) {
+  const w = o.w || 560, h = o.h || 150, pl = 34, pr = 10, pt = 10, pb = 22, n = Math.max(1, vals.length);
+  const ymax = niceMax(Math.max(1, ...vals.map((v) => Array.isArray(v) ? v.reduce((a, b) => a + b, 0) : v)));
+  const bw = (w - pl - pr) / n, y = (v) => h - pb - v / ymax * (h - pt - pb);
+  let g = "";
+  for (const f of [0, .5, 1]) g += `<line x1="${pl}" x2="${w - pr}" y1="${y(ymax * f)}" y2="${y(ymax * f)}" stroke="${C.grid}"/><text x="${pl - 6}" y="${y(ymax * f) + 3.5}" fill="${C.axis}" font-size="10" text-anchor="end">${num(ymax * f)}</text>`;
+  vals.forEach((v, i) => {
+    const parts = Array.isArray(v) ? v : [v]; let acc = 0;
+    parts.forEach((p, j) => {
+      if (!p) return;
+      g += `<rect x="${pl + i * bw + bw * .15}" y="${y(acc + p)}" width="${bw * .7}" height="${y(acc) - y(acc + p)}" rx="2" fill="${(o.colors || [C.msg])[j]}"><title>${esc((o.labels ? o.labels[i] : i) + ": " + p)}</title></rect>`;
+      acc += p;
+    });
+    if (o.labels && (n <= 14 || i % Math.ceil(n / 12) === 0)) g += `<text x="${pl + i * bw + bw / 2}" y="${h - pb + 14}" fill="${C.axis}" font-size="10" text-anchor="middle">${esc(o.labels[i])}</text>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${h}">${g}</svg>`;
+}
+function hbars(rows, o = {}) {  // rows [[label, value, color?]]
+  const max = Math.max(1, ...rows.map((r) => r[1] || 0));
+  return `<table>${rows.map((r) => `<tr><td style="width:34%">${esc(r[0])}</td><td style="width:50%"><div class="bar"><span style="width:${(r[1] || 0) / max * 100}%;background:${r[2] || C.msg}"></span></div></td><td class="num">${o.fmt ? o.fmt(r[1]) : num(r[1])}</td></tr>`).join("")}</table>`;
+}
+function hist(vals, o = {}) {
+  const edges = o.edges || [0, 10, 30, 60, 120, 300, 600, Infinity], labels = o.labels || ["<10s", "10-30s", "30-60s", "1-2m", "2-5m", "5-10m", ">10m"];
+  const counts = labels.map(() => 0);
+  for (const v of vals || []) for (let i = 0; i < labels.length; i++) if (v >= edges[i] && v < edges[i + 1]) { counts[i]++; break; }
+  return barChart(counts, { labels, h: o.h || 130, colors: [o.color || C.msg] });
+}
+
+// ---------- the bee (an original pixel sprite, drawn with rects) ----------
+const BEE = ["......w.w.", ".....wwwww", "..bbbsbbsb", ".bebbsbbsbs", ".bbbbsbbsb", "..bbbsbbs.", "...l..l..."];
+const CROWN = ["...c.c.c..", "...ccccc.."];
+function bee(color, x, y, px, crown, dim) {
+  let g = `<g transform="translate(${x},${y})" opacity="${dim ? .35 : 1}">`;
+  const rows = crown ? CROWN.concat(BEE) : ["", ""].concat(BEE);
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      const c = row[i]; if (c === ".") continue;
+      const fill = { w: "#c9d0de", b: color, s: "#1b1a1f", e: "#0c0c0e", l: "#3a3940", c: "#f2c94c" }[c];
+      const op = c === "w" ? .75 : 1;
+      g += `<rect x="${(i - 5) * px}" y="${(j - 4.5) * px}" width="${px}" height="${px}" fill="${fill}" fill-opacity="${op}"/>`;
+    }
+  });
+  return g + "</g>";
+}
+function hexPath(cx, cy, r) {  // flat-top hexagon
+  let d = "";
+  for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k); d += `${k ? "L" : "M"}${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`; }
+  return d + "Z";
+}
+
+// ---------- page frame ----------
+function tabCount(id) {
+  if (!S) return "";
+  if (id === "board") return S.board.posts;
+  if (id === "timeline") return S.timeline.members.length;
+  if (id === "overview" && S.alerts.length) return S.alerts.length;
+  return "";
+}
+function renderTabs() {
+  $("tabs").innerHTML = TABS.map(([id, label]) => `<a data-tab="${id}" class="${tab === id ? "on" : ""}">${label}${tabCount(id) !== "" ? `<span class="n">${tabCount(id)}</span>` : ""}</a>`).join("");
+  for (const a of $("tabs").querySelectorAll("a")) a.onclick = () => { tab = a.dataset.tab; location.hash = tab; render(); };
+}
+function sampleAt(t) {
+  const sm = S.samples || []; let best = null;
+  for (const s of sm) { if (s.t <= t) best = s; else break; }
+  return best;
+}
+function renderStrip() {
+  const h = S.health, t = now(), past = cursor != null;
+  let v = { ...h };
+  if (past) {  // replay: the minute sample nearest the cursor, else what the series can tell
+    const s = sampleAt(t) || {};
+    const closed = (S.flow.closed_series.filter((p) => p.t <= t).pop() || { n: 0 }).n;
+    const lands = S.merge.landings.filter((x) => x <= t);
+    v = { ...v, ...s, closed, elapsed_s: t - T0(), landings_per_hour: lands.filter((x) => x > t - 3600).length,
+      last_landing_age_s: lands.length ? t - lands[lands.length - 1] : null, lock_holder: null, landing_now: [] };
+    if (!("workers_active" in s)) {
+      const alive = S.timeline.members.filter((m) => m.role !== "coordinator" && m.added <= t && (!m.killed_t || m.killed_t > t));
+      const mm = Math.floor(t / 60) - Math.floor(T0() / 60);
+      const act = alive.filter((m) => m.active.some((a) => a >= mm - 4 && a <= mm));
+      v.workers_active = act.length; v.workers_waiting = alive.length - act.length;
+      v.workers_killed = S.timeline.members.filter((m) => m.killed_t && m.killed_t <= t).length;
+    }
+  }
+  const lock = v.lock_holder ? `${esc(v.lock_holder.worker || "?")} <small>#${v.lock_holder.issue}</small>` : (v.landing_now && v.landing_now.length ? `free <small>${v.landing_now.length} landing</small>` : "free");
+  const cells = [
+    ["Elapsed", dur(v.elapsed_s)],
+    ["Workers", `${num(v.workers_active)}<small>active</small> ${num(v.workers_waiting)}<small>waiting</small>`],
+    ["Killed", num(v.workers_killed)],
+    ["Issues", `${num(v.ready)}<small>ready</small> ${num(v.claimed)}<small>claimed</small>`],
+    ["Closed", num(v.closed)],
+    ["Landings / h", num(v.landings_per_hour)],
+    ["Last landing", v.last_landing_age_s == null ? "–" : dur(v.last_landing_age_s) + "<small>ago</small>"],
+    ["Merge lock", past ? "–" : lock],
+    ["429s, 10 min", num(v.quota_10m)],
+    ["Cost", v.usd == null ? "–" : `${usd(v.usd)}<small>${past ? "" : usd(v.usd_per_hour) + "/h"}</small>`, "estimate"],
+  ];
+  let html = cells.map(([k, val, est]) => `<div class="stat"><div class="k">${k}${est ? ' <span class="est">est.</span>' : ""}</div><div class="v">${val}</div></div>`).join("");
+  const red = past ? (v.alerts_red ?? 0) : h.alerts_red, amber = past ? (v.alerts_amber ?? 0) : h.alerts_amber;
+  html += `<div class="stat alerts" id="stripAlerts"><div class="k">Alerts${past ? " (sampled)" : ""}</div><div class="v">${red ? `<span class="badge red">${red}</span>` : ""}${amber ? `<span class="badge amber">${amber}</span>` : ""}${!red && !amber ? '<span class="badge ok">none</span>' : ""}</div></div>`;
+  $("strip").innerHTML = html;
+  $("stripAlerts").onclick = () => { tab = "overview"; location.hash = tab; render(); };
+}
+function renderReplay() {
+  const live = cursor == null, t = now(), p = posts();
+  const frac = (t - T0()) / Math.max(1, T1() - T0());
+  $("rSlider").value = Math.round(frac * 1000);
+  $("rLive").className = "golive" + (live ? " on" : "");
+  $("rPlayIcon").innerHTML = playing ? '<path d="M3 2h2.2v8H3zM6.8 2H9v8H6.8z" fill="currentColor"/>' : '<path d="M3 1.5v9l7.5-4.5z" fill="currentColor"/>';
+  const k = postIndexAt(t);
+  const span = T1() - T0();
+  $("rText").innerHTML = p.length ? `<b>${k + 1}</b> of ${p.length} posts${k >= 0 ? ` · #${p[k].seq} at ${clock(p[k].t)} (+${dur(p[k].t - T0())})` : ""}` : `<b>${dur(span)}</b> of data`;
+  $("rRight").innerHTML = !live ? `cursor ${clock(t)}` : S.meta.report ? `data until ${clock(S.meta.now)}` : S.meta.live ? `updated ${clockS(S.meta.wall)}` : `ended ${clock(S.meta.now)}`;
+}
+function step(dir) {
+  const p = posts(), t = now();
+  if (!p.length) return;
+  let k = postIndexAt(t);
+  if (dir < 0) k = cursor == null ? p.length - 2 : k - 1; else k = k + 1;
+  if (k >= p.length) { cursor = null; } else { k = Math.max(0, k); cursor = p[k].t; selSeq = p[k].seq; }
+  render();
+}
+function togglePlay() {
+  if (playing) { clearInterval(playing); playing = null; renderReplay(); return; }
+  if (cursor == null) { cursor = T0(); }
+  playing = setInterval(() => {
+    const p = posts();
+    const k = postIndexAt(now());
+    if (k + 1 >= p.length) { clearInterval(playing); playing = null; cursor = null; render(); return; }
+    cursor = p[k + 1].t; selSeq = p[k + 1].seq; render();
+  }, 450);
+  renderReplay();
+}
+$("rFirst").onclick = () => { cursor = T0(); render(); };
+$("rPrev").onclick = () => step(-1);
+$("rNext").onclick = () => step(1);
+$("rPlay").onclick = togglePlay;
+$("rLive").onclick = () => { cursor = null; if (playing) { clearInterval(playing); playing = null; } render(); };
+$("rSlider").oninput = (e) => { const f = e.target.value / 1000; cursor = f >= .999 ? null : T0() + f * (T1() - T0()); render(); };
+
+// ---------- sections ----------
+function card(title, note, body, extra = "") { return `<div class="card"${extra}><h2>${title}</h2>${note ? `<p class="note">${note}</p>` : ""}${body}</div>`; }
+function sources() {
+  return Object.entries(S.sources || {}).map(([k, v]) => {
+    const off = v.error && /^off/.test(v.error);
+    return `<span class="src ${v.ok ? "" : off ? "off" : "bad"}" title="${esc(v.error || (v.last_read ? "read " + clockS(v.last_read) : ""))}"><span class="d"></span>${k}</span>`;
+  }).join("") || '<span class="muted">no collector data (report or demo)</span>';
+}
+function alertList() {
+  if (!S.alerts.length) return `<div class="empty">No alerts. Every rule of the playbook holds right now.</div>`;
+  return S.alerts.map((a) => `<div class="alert"><span class="d ${a.level}"></span><div><div class="t">${esc(a.title)}</div><div class="muted">${esc(a.detail)}${a.since ? ` · since ${clock(a.since)}` : ""}${a.link ? ` · <a href="${esc(a.link)}" target="_blank" rel="noopener">open</a>` : ""}</div></div></div>`).join("");
+}
+function agentsChart(h) {
+  const f = S.flow;
+  return lineChart({ h, series: [
+    { pts: f.agents_10min.map((p) => [p.t, p.alive]), color: "#5d5d66", dash: "4 3", width: 1.4 },
+    { pts: f.agents_10min.map((p) => [p.t, p.mean]), color: C.msg, area: .12 }] });
+}
+function closedChart(h) {
+  const f = S.flow;
+  return lineChart({ h, series: [{ pts: f.closed_series.map((p) => [p.t, p.n]), color: C.green, step: true, area: .1, extend: T1() }] });
+}
+function secOverview() {
+  const sc = S.scorecard.map((s) => `<tr><td class="muted">${s.n}</td><td>${esc(s.challenge)}</td><td>${verdict(s.verdict)}</td></tr>`).join("");
+  return `<div class="grid2">
+    ${card(`Alerts`, "Thresholds follow the playbook's own rules (SKILL.md); all can be changed with --config.", alertList())}
+    ${card("Six challenges", "Measured on this run; see the Scorecard tab for the rules.", `<table>${sc}</table>`)}
+  </div><div class="grid2">
+    ${card("Agents running", `10-minute mean of agents with a model call each minute (blue); dashed: alive, first to last step. Avg ${S.flow.agents_avg}, max ${S.flow.agents_max}; alive avg ${S.flow.alive_avg}, max ${S.flow.alive_max}.`, agentsChart(170))}
+    ${card("Closed issues", `${S.flow.closed} closed during the run (reopened ones drop out).`, closedChart(170))}
+  </div>${card("Sources", "Each source is read on its own; one that fails shows red here and the rest keep working.", sources())}`;
+}
+function verdict(v) { const cls = v === "solved" ? "solved" : v === "partly" ? "partly" : v === "not solved" ? "not" : "unknown"; return `<span class="verdict ${cls}">${v === "partly" ? "partly solved" : v}</span>`; }
+
+function secTimeline() {
+  const tl = S.timeline, t0 = tl.t0, t1 = tl.t1, w = 1120, label = 118, pr = 12, lane = 15, gap = 4;
+  let members = tl.members;
+  if (laneMode === "alive") members = members.filter((m) => !m.killed_t || m.killed_t > now());
+  const x = scaleX(t0, t1, label, w - pr), m0 = Math.floor(t0 / 60);
+  const rowsN = members.length + 2, h = 24 + rowsN * (lane + gap) + 22;
+  let g = "", yy = 18;
+  const rowY = {};
+  for (const m of members) {
+    rowY[m.name] = yy;
+    const end = m.killed_t || t1;
+    g += `<text x="${label - 10}" y="${yy + lane - 4}" fill="${m.killed_t && m.killed_t <= now() ? C.muted : C.text}" font-size="11" text-anchor="end">${esc(short(m.name, 16))}</text>`;
+    g += `<rect x="${label - 6}" y="${yy + 3}" width="3" height="${lane - 6}" rx="1" fill="${m.color}"/>`;
+    g += `<rect x="${x(m.added)}" y="${yy + 2}" width="${Math.max(1, x(end) - x(m.added))}" height="${lane - 4}" rx="3" fill="#1d1c22"/>`;
+    // active minutes, merged into runs
+    let run = null;
+    const flush = () => { if (run) g += `<rect x="${x((m0 + run[0]) * 60)}" y="${yy + 2}" width="${Math.max(1.2, x((m0 + run[1] + 1) * 60) - x((m0 + run[0]) * 60))}" height="${lane - 4}" rx="2" fill="${m.color}" fill-opacity=".8"/>`; };
+    for (const a of m.active) { if (run && a === run[1] + 1) run[1] = a; else { flush(); run = [a, a]; } }
+    flush();
+    yy += lane + gap;
+  }
+  // sweep agents lane
+  const sw = tl.sweep || [];
+  if (sw.length) {
+    const max = Math.max(...sw.map((s) => s.n));
+    g += `<text x="${label - 10}" y="${yy + lane - 4}" fill="${C.muted}" font-size="11" text-anchor="end">sweep agents</text>`;
+    for (const s of sw) { const hh = (lane - 2) * s.n / max; g += `<rect x="${x((m0 + s.m) * 60)}" y="${yy + lane - 1 - hh}" width="${Math.max(1, x((m0 + s.m + 1) * 60) - x((m0 + s.m) * 60))}" height="${hh}" fill="#8a8a8f" fill-opacity=".6"/>`; }
+    yy += lane + gap;
+  }
+  // merge lock lane
+  g += `<text x="${label - 10}" y="${yy + lane - 4}" fill="${C.muted}" font-size="11" text-anchor="end">merge lock</text>`;
+  g += `<rect x="${label}" y="${yy + 2}" width="${w - pr - label}" height="${lane - 4}" rx="3" fill="#121115" stroke="${C.grid}"/>`;
+  const colorOf = Object.fromEntries(tl.members.map((m) => [m.name, m.color]));
+  for (const l of tl.lock || []) {
+    const e = l.t1 || t1;
+    g += `<rect x="${x(l.t0)}" y="${yy + 2}" width="${Math.max(2, x(e) - x(l.t0))}" height="${lane - 4}" fill="${colorOf[l.worker] || "#ccc"}"><title>${esc(`${l.worker || "?"} #${l.issue}  ${clockS(l.t0)}  held ${l.t1 ? dur(l.t1 - l.t0) : "now"}`)}</title></rect>`;
+  }
+  const lockY = yy;
+  yy += lane + gap;
+  // markers
+  const glyph = (mk, X, Y) => {
+    const dim = mk.t > now() ? ' opacity=".25"' : "";
+    const tt = `<title>${esc(`${mk.member} ${mk.kind}${mk.issue ? " #" + mk.issue : ""}${mk.stage ? " (" + mk.stage + ")" : ""} ${clockS(mk.t)}`)}</title>`;
+    const click = mk.seq ? ` data-seq="${mk.seq}" style="cursor:pointer"` : "";
+    switch (mk.kind) {
+      case "claim": return `<circle cx="${X}" cy="${Y}" r="3.2" fill="none" stroke="#e6e6e9" stroke-width="1.2"${dim}${click}>${tt}</circle>`;
+      case "review": return `<path d="M${X - 3.5},${Y - 3.5}L${X + 3.5},${Y}L${X - 3.5},${Y + 3.5}Z" fill="${C.msg}"${dim}${click}>${tt}</path>`;
+      case "reviewed": return `<rect x="${X - 3}" y="${Y - 3}" width="6" height="6" transform="rotate(45 ${X} ${Y})" fill="${mk.approve ? C.teal : C.wait}"${dim}${click}>${tt}</rect>`;
+      case "merged": return `<circle cx="${X}" cy="${Y}" r="3.4" fill="#f2f2f4"${dim}${click}>${tt}</circle>`;
+      case "conflict": return `<path d="M${X - 3},${Y - 3}L${X + 3},${Y + 3}M${X + 3},${Y - 3}L${X - 3},${Y + 3}" stroke="${C.red}" stroke-width="1.8"${dim}>${tt}</path>`;
+      case "idle": case "retire": return `<rect x="${X - 3}" y="${Y - 3}" width="6" height="6" fill="${C.wait}"${dim}${click}>${tt}</rect>`;
+      case "killed": return `<path d="M${X},${Y - 5}V${Y + 5}" stroke="${C.red}" stroke-width="1.6"${dim}>${tt}</path>`;
+      case "brief": return `<circle cx="${X}" cy="${Y}" r="2.6" fill="#fff4d6" stroke="#5a4310" stroke-width=".8"${dim}${click}>${tt}</circle>`;
+    }
+    return "";
+  };
+  for (const mk of tl.markers) {
+    const Y = rowY[mk.member];
+    if (Y == null) continue;
+    g += glyph(mk, x(mk.t), Y + lane / 2);
+  }
+  for (const c of S.merge.conflict_times || []) g += `<path d="M${x(c) - 3},${lockY + 4}L${x(c) + 3},${lockY + lane - 4}M${x(c) + 3},${lockY + 4}L${x(c) - 3},${lockY + lane - 4}" stroke="${C.red}" stroke-width="1.4"/>`;
+  g += timeTicks(t0, t1, x, yy + 2);
+  g += cursorLine(x, 10, yy + 2);
+  const legend = `<div class="legend"><span><i class="box" style="background:#9b7fd4"></i>working (model call that minute)</span><span><i class="box" style="background:#1d1c22"></i>alive, waiting</span>
+    <span><svg width="10" height="10"><circle cx="5" cy="5" r="3.2" fill="none" stroke="#e6e6e9"/></svg> claim</span><span><svg width="10" height="10"><path d="M1.5 1.5L8.5 5L1.5 8.5Z" fill="${C.msg}"/></svg> [review]</span>
+    <span><svg width="10" height="10"><rect x="2" y="2" width="6" height="6" transform="rotate(45 5 5)" fill="${C.teal}"/></svg> approved</span><span><svg width="10" height="10"><rect x="2" y="2" width="6" height="6" transform="rotate(45 5 5)" fill="${C.wait}"/></svg> points to fix</span>
+    <span><svg width="10" height="10"><circle cx="5" cy="5" r="3.4" fill="#f2f2f4"/></svg> [merged]</span><span><svg width="10" height="10"><path d="M2 2L8 8M8 2L2 8" stroke="${C.red}" stroke-width="1.8"/></svg> conflict</span>
+    <span><svg width="10" height="10"><rect x="2" y="2" width="6" height="6" fill="${C.wait}"/></svg> [idle] / [retire]</span><span><svg width="10" height="10"><path d="M5 0V10" stroke="${C.red}" stroke-width="1.6"/></svg> killed</span></div>`;
+  const pills = `<span class="pills"><a data-lane="all" class="${laneMode === "all" ? "on" : ""}">All members</a><a data-lane="alive" class="${laneMode === "alive" ? "on" : ""}">Alive at cursor</a></span>`;
+  return card(`Swarm timeline <span style="float:right">${pills}</span>`, "One lane per member, coordinator on top; click a marker to open its board post.", `<svg viewBox="0 0 ${w} ${h}" id="tlsvg">${g}</svg>${legend}`);
+}
+
+function parseSignals(msgs, until) {  // pending reviews at time t (client-side replay of review_state)
+  const pending = {};
+  for (const m of msgs) {
+    if (m.t > until || m.tag === "brief") continue;
+    for (const line of (m.text || "").split("\n")) {
+      const tg = line.match(/\[(\w+)\]/); if (!tg) continue;
+      const n = (line.slice(tg.index + tg[0].length).match(/#(\d+)/) || [])[1];
+      if (!n) continue;
+      const tag = tg[1].toLowerCase();
+      if (tag === "review") { if (!pending[n]) pending[n] = { from: m.agent, to: ((line.match(/@(reviewer[\w.-]*)/) || [])[1]) || "reviewer", t: m.t }; }
+      else if (tag === "reviewed" || tag === "merged") delete pending[n];
+    }
+  }
+  return Object.entries(pending).map(([n, v]) => ({ issue: +n, ...v }));
+}
+function secGraph() {
+  const t = now(), tl = S.timeline;
+  const alive = tl.members.filter((m) => m.added <= t && (!m.killed_t || m.killed_t > t));
+  const byName = Object.fromEntries(tl.members.map((m) => [m.name, m]));
+  const mm = Math.floor(t / 60) - Math.floor(T0() / 60);
+  const working = (m) => m.active.some((a) => a >= mm - 4 && a <= mm);
+  const pills = `<span class="pills"><a data-g="hive" class="${graphMode === "hive" ? "on" : ""}">Hive</a><a data-g="mentions" class="${graphMode === "mentions" ? "on" : ""}">Mentions</a></span>`;
+  const killedN = tl.members.filter((m) => m.killed_t && m.killed_t <= t).length;
+  const head = `<div class="rinfo" style="margin:0 0 4px"><span><b>${alive.length}</b> alive · ${killedN} killed · ${alive.filter(working).length} working now</span>${pills}</div>`;
+  const legend = `<div class="legend"><span><i style="border-color:${C.done}"></i>Tasks done</span><span><i style="border-color:${C.msg}"></i>Message just sent</span><span><i class="dash" style="border-color:${C.wait}"></i>→ Waiting on</span></div>`;
+  return card("Graph", "", head + (graphMode === "hive" ? hive(alive, byName, working, t) : mentions(t)) + legend + selectedCard());
+}
+function hive(alive, byName, working, t) {
+  const W = 900, H = 620, R = 118, cx = W / 2, cy = H / 2 + 6, gapR = 1.04;
+  const groups = S.graph.groups.map((g) => ({ name: g.name, workers: g.workers.filter((w) => alive.some((m) => m.name === w)) }));
+  const placed = new Set(groups.flatMap((g) => g.workers));
+  const loose = alive.filter((m) => m.role !== "coordinator" && !placed.has(m.name)).map((m) => m.name);
+  if (loose.length) groups.push({ name: "Other members", workers: loose });
+  const shown = groups.filter((g) => g.workers.length).slice(0, 6);
+  const dirs = [[0, -1], [0.866, -0.5], [0.866, 0.5], [0, 1], [-0.866, 0.5], [-0.866, -0.5]].map(([a, b]) => [a * Math.sqrt(3) * R * gapR, b * Math.sqrt(3) * R * gapR]);
+  // flat-top neighbors sit at 30° + k·60°: rotate the pointy directions
+  const order = [0, 2, 4, 1, 3, 5];
+  let g = "";
+  const pos = {};
+  const co = alive.find((m) => m.role === "coordinator");
+  g += `<path d="${hexPath(cx, cy, R)}" fill="#141318" stroke="rgba(255,255,255,.07)"/>`;
+  if (co) { g += bee(co.color, cx, cy - 22, 5, true, false); pos[co.name] = [cx, cy - 22]; }
+  g += `<text x="${cx}" y="${cy + 34}" fill="${C.text}" font-size="13" font-weight="600" text-anchor="middle">Coordinator</text>`;
+  g += `<text x="${cx}" y="${cy + 51}" fill="${C.muted}" font-size="11.5" text-anchor="middle">${S.graph.closed} closed · ${S.graph.issues_open} open</text>`;
+  shown.forEach((grp, k) => {
+    const [dx, dy] = dirs[order[k]].map((v, i) => i === 0 ? v : v);
+    const gx = cx + (k % 2 ? dirs[order[k]][0] : dirs[order[k]][0]), gy = cy + dirs[order[k]][1];
+    g += `<path d="${hexPath(gx, gy, R)}" fill="#131217" stroke="rgba(255,255,255,.06)"/>`;
+    const words = short(grp.name, 40).split(" "); let l1 = "", l2 = "";
+    for (const wd of words) { if ((l1 + " " + wd).trim().length <= 20 && !l2) l1 = (l1 + " " + wd).trim(); else l2 = (l2 + " " + wd).trim(); }
+    g += `<text x="${gx}" y="${gy - R * .62}" fill="${C.text}" font-size="12.5" font-weight="600" text-anchor="middle">${esc(l1)}</text>`;
+    if (l2) g += `<text x="${gx}" y="${gy - R * .62 + 15}" fill="${C.text}" font-size="12.5" font-weight="600" text-anchor="middle">${esc(short(l2, 20))}</text>`;
+    const nWork = grp.workers.filter((w) => byName[w] && working(byName[w])).length;
+    g += `<text x="${gx}" y="${gy - R * .62 + (l2 ? 31 : 16)}" fill="${C.muted}" font-size="11" text-anchor="middle">${nWork}/${grp.workers.length}</text>`;
+    const n = grp.workers.length, cols = n <= 2 ? n : n <= 6 ? 3 : 4, rows = Math.ceil(n / cols);
+    const px = n > 8 ? 2.6 : n > 4 ? 3.2 : 3.8, cw = n > 8 ? 42 : 58, rh = n > 8 ? 36 : 48;
+    grp.workers.forEach((w, i) => {
+      const m = byName[w]; if (!m) return;
+      const r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, n - r * cols);
+      const bx = gx + (c - (inRow - 1) / 2) * cw, by = gy + 8 + (r - (rows - 1) / 2) * rh;
+      g += bee(m.color, bx, by, px, false, !working(m));
+      g += `<text x="${bx}" y="${by + px * 5 + 10}" fill="${C.muted}" font-size="${n > 8 ? 9.5 : 11}" text-anchor="middle">${esc(short(w, n > 8 ? 8 : 10))}</text>`;
+      pos[w] = [bx, by];
+    });
+  });
+  // edges: messages in the last 5 minutes before the cursor, [merged] (done) as gray, waits dashed yellow
+  const recent = posts().filter((p) => p.t <= t && p.t > t - 300);
+  let edges = "";
+  const curve = (a, b, color, dash, arrow) => {
+    const mx = (a[0] + b[0]) / 2 + (a[1] - b[1]) * .18, my = (a[1] + b[1]) / 2 + (b[0] - a[0]) * .18;
+    return `<path d="M${a[0]},${a[1]}Q${mx},${my} ${b[0]},${b[1]}" fill="none" stroke="${color}" stroke-width="1.4" ${dash ? 'stroke-dasharray="5 4"' : ""} ${arrow ? 'marker-end="url(#arr)"' : ""} stroke-opacity=".9"/>`;
+  };
+  for (const p of recent) {
+    const a = pos[p.agent]; if (!a) continue;
+    for (const to of p.to) {
+      const b = pos[to]; if (!b || to === p.agent) continue;
+      const done = p.tag === "merged";
+      edges += curve(a, b, done ? C.done : C.msg, false, false);
+      if (!done) edges += `<circle cx="${b[0]}" cy="${b[1]}" r="2.6" fill="${C.msg}"/>`;
+    }
+  }
+  for (const wt of parseSignals(posts(), t)) {
+    const a = pos[wt.from], b = pos[wt.to] || pos["reviewer"];
+    if (a && b) edges += curve(a, b, C.wait, true, true);
+  }
+  const extra = S.graph.groups.length > 6 ? `<text x="${W - 10}" y="${H - 6}" fill="${C.muted}" font-size="11" text-anchor="end">${S.graph.groups.length - 6} more groups not drawn</text>` : "";
+  return `<svg viewBox="0 0 ${W} ${H}"><defs><marker id="arr" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8Z" fill="${C.wait}"/></marker></defs>${g}${edges}${extra}</svg>`;
+}
+function mentions(t) {
+  const W = 900, H = 560, cx = W / 2, cy = H / 2, R = 220;
+  const counts = {};
+  for (const p of posts()) { if (p.t > t) break; for (const to of p.to) { const k = p.agent + ">" + to; counts[k] = (counts[k] || 0) + 1; } }
+  const names = [...new Set(Object.keys(counts).flatMap((k) => k.split(">")))];
+  const byName = Object.fromEntries(S.timeline.members.map((m) => [m.name, m]));
+  names.sort((a, b) => (byName[a] ? S.timeline.members.indexOf(byName[a]) : 999) - (byName[b] ? S.timeline.members.indexOf(byName[b]) : 999));
+  if (!names.length) return `<div class="empty">No mentions yet.</div>`;
+  const pos = {};
+  names.forEach((n, i) => { const a = -Math.PI / 2 + i / names.length * 2 * Math.PI; pos[n] = n === "coordinator" && names.length > 2 ? [cx, cy] : [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+  const max = Math.max(...Object.values(counts));
+  let g = "";
+  for (const [k, n] of Object.entries(counts)) {
+    const [a, b] = k.split(">"); if (a === b || !pos[a] || !pos[b]) continue;
+    const A = pos[a], B = pos[b], mx = (A[0] + B[0]) / 2 + (A[1] - B[1]) * .12, my = (A[1] + B[1]) / 2 + (B[0] - A[0]) * .12;
+    g += `<path d="M${A[0]},${A[1]}Q${mx},${my} ${B[0]},${B[1]}" fill="none" stroke="${C.msg}" stroke-opacity="${.25 + .6 * n / max}" stroke-width="${.8 + 4 * n / max}"><title>${esc(`${a} → ${b}: ${n}`)}</title></path>`;
+  }
+  for (const n of names) {
+    const m = byName[n], [x, y] = pos[n];
+    g += `<circle cx="${x}" cy="${y}" r="16" fill="#131217" stroke="rgba(255,255,255,.08)"/>`;
+    g += bee(m ? m.color : "#777", x, y - 1, 2.4, n === "coordinator", m && m.killed_t && m.killed_t <= t);
+    g += `<text x="${x}" y="${y + 30}" fill="${C.muted}" font-size="10.5" text-anchor="middle">${esc(short(n, 12))}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}">${g}</svg><p class="note">Who mentions whom on the board, up to the cursor; line width is the number of posts.</p>`;
+}
+function selectedCard() {
+  const p = posts(); if (!p.length) return "";
+  let m = selSeq != null ? p.find((x) => x.seq === selSeq) : null;
+  if (!m || m.t > now()) m = p[postIndexAt(now())];
+  return m ? `<div style="margin-top:12px">${msgCard(m, true)}</div>` : "";
+}
+function richText(s) {
+  return esc(s).replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/(^|\s)@([A-Za-z][\w.-]*)/g, '$1<span class="m">@$2</span>').replace(/(^|[\s(])#(\d+)\b/g, '$1<code>#$2</code>');
+}
+function msgCard(m, sel) {
+  return `<div class="msg${sel ? " sel" : ""}" data-seq="${m.seq}"><div class="h"><span class="a" style="color:${(S.timeline.members.find((x) => x.name === m.agent) || {}).color || C.text}">${esc(m.agent)}</span>${m.to.length ? `<span class="to">→ ${m.to.map((x) => "@" + esc(x)).join(" ")}</span>` : ""}<span class="tm">#${m.seq} · ${clock(m.t)}</span></div><div class="b">${richText(m.text)}</div></div>`;
+}
+
+function secFlow() {
+  const f = S.flow, ttl = S.config.stale_claim_min * 60;
+  const gantt = (() => {
+    const rows = f.gantt.slice(-80), w = 1120, label = 210, pr = 12, lh = 14, t0 = T0(), t1 = T1();
+    if (!rows.length) return `<div class="empty">No claims yet.</div>`;
+    const x = scaleX(t0, t1, label, w - pr), h = rows.length * lh + 26;
+    let g = "";
+    rows.forEach((r, i) => {
+      const y = 4 + i * lh, end = r.closed || r.landed || t1;
+      const age = r.age_s, aging = age == null ? null : age > ttl * 2 ? C.red : age > ttl ? C.amber : null;
+      g += `<text x="${label - 8}" y="${y + 10}" fill="${C.muted}" font-size="10.5" text-anchor="end"><tspan fill="${KINDC[r.kind] || C.muted}">#${r.issue}</tspan> ${esc(short(r.title, 26))}</text>`;
+      g += `<rect x="${x(r.claimed)}" y="${y + 2}" width="${Math.max(2, x(end) - x(r.claimed))}" height="${lh - 5}" rx="2" fill="${(S.timeline.members.find((m) => m.name === r.worker) || {}).color || "#666"}" fill-opacity=".45"${aging ? ` stroke="${aging}" stroke-width="1.2"` : ""}><title>${esc(`#${r.issue} ${r.title}\n${r.worker}, claimed ${clock(r.claimed)}${r.landed ? ", landed " + clock(r.landed) : ""}${r.closed ? ", closed " + clock(r.closed) : ""}${age != null ? "\nopen for " + dur(age) : ""}`)}</title></rect>`;
+      if (r.review) g += `<rect x="${x(r.review)}" y="${y + 2}" width="${Math.max(1.5, x(r.approved || r.landed || end) - x(r.review))}" height="${lh - 5}" fill="${C.msg}" fill-opacity=".7"/>`;
+      if (r.landed) g += `<circle cx="${x(r.landed)}" cy="${y + lh / 2}" r="2.8" fill="#f2f2f4"/>`;
+    });
+    g += timeTicks(t0, t1, x, rows.length * lh + 6);
+    g += cursorLine(x, 0, rows.length * lh + 6);
+    return `<svg viewBox="0 0 ${w} ${h}">${g}</svg><div class="legend"><span><i class="box" style="background:#9b7fd4;opacity:.5"></i>claimed (worker's color)</span><span><i class="box" style="background:${C.msg}"></i>in review</span><span><svg width="10" height="10"><circle cx="5" cy="5" r="3" fill="#f2f2f4"/></svg> landed</span><span><i class="box" style="border:1.2px solid ${C.amber};background:none"></i>open longer than ${S.config.stale_claim_min} min</span><span><i class="box" style="border:1.2px solid ${C.red};background:none"></i>twice that</span></div>`;
+  })();
+  const wip = f.wip_now || {};
+  return `<div class="grid2">
+    ${card("Agents running", `Blue: 10-minute mean of agents with a model call in the minute; dashed: alive (first to last step). Agent hours ${num(f.agent_hours, 1)}, closed per agent hour ${f.closed_per_agent_hour ?? "–"}.`, `<div class="kpis"><div class="kpi"><div class="v">${f.agents_avg}</div><div class="k">avg running</div></div><div class="kpi"><div class="v">${f.agents_max}</div><div class="k">max (10-min mean)</div></div><div class="kpi"><div class="v">${f.alive_avg}</div><div class="k">avg alive</div></div><div class="kpi"><div class="v">${f.alive_max}</div><div class="k">max alive</div></div></div>` + agentsChart(170))}
+    ${card("Closed issues, cumulative", "Closed during the run; an issue that is reopened drops out until it closes again.", `<div class="kpis">${["seed", "ux-found", "regression", "owner-request"].map((k) => `<div class="kpi"><div class="v" style="color:${KINDC[k]}">${(f.closed_series[f.closed_series.length - 1] || {})[k] || 0}</div><div class="k">${k}</div></div>`).join("")}</div>` + closedChart(170))}
+  </div><div class="grid2">
+    ${card("Work in progress and cumulative flow", `Now: ${wip.claimed ?? 0} claimed (not yet in review), ${wip.review ?? 0} in review. Rising WIP at a flat close rate means longer waits.`, stackChart({ rows: f.wip, keys: [["closed", "#4d6b42"], ["review", C.msg], ["claimed", "#7b6aa8"]] }) + `<div class="legend"><span><i class="box" style="background:#4d6b42"></i>closed</span><span><i class="box" style="background:${C.msg}"></i>in review</span><span><i class="box" style="background:#7b6aa8"></i>claimed</span></div>`)}
+    ${card("Claim to land", `Minutes from the first claim to the landing (or the close), over ${f.claim_to_land_s.n} issues. Claim races: ${f.claim_races}.`, `<div class="kpis"><div class="kpi"><div class="v">${dur(f.claim_to_land_s.p50)}</div><div class="k">p50</div></div><div class="kpi"><div class="v">${dur(f.claim_to_land_s.p85)}</div><div class="k">p85</div></div><div class="kpi"><div class="v">${pct(f.review_coverage)}</div><div class="k">landed issues approved by a reviewer</div></div></div>` + hist(f.gantt.filter((r) => r.landed || r.closed).map((r) => (r.landed || r.closed) - r.claimed), { color: C.green,
+      edges: [0, 600, 1200, 1800, 2700, 3600, 5400, 7200, Infinity], labels: ["<10m", "10-20m", "20-30m", "30-45m", "45-60m", "1-1.5h", "1.5-2h", ">2h"] }))}
+  </div>${card("Issues", "One bar per claimed issue, from the claim to the landing or close; open claims run to now.", gantt)}`;
+}
+
+function secMerge() {
+  const m = S.merge;
+  const src = m.has_events ? "From the swarm event log written by land.sh." : `No landing attempts in the event log${m.landed ? "; landings come from first-parent commits on main that fix an issue" : ""}. Conflicts and lock times need the event log (update the playbook scripts).`;
+  const per = m.landings_per_hour.map((n, i) => [n]);
+  const prog = (m.in_progress || []).map((x) => `<tr><td>${esc(x.worker || "?")}</td><td>#${x.issue}</td><td class="num">${dur(now() - x.since)}</td></tr>`).join("");
+  return `${card("Merge queue", src, `<div class="kpis">
+      <div class="kpi"><div class="v">${num(m.attempts)}</div><div class="k">landing attempts</div></div>
+      <div class="kpi"><div class="v">${num(m.landed)}</div><div class="k">landed</div></div>
+      <div class="kpi"><div class="v">${num(m.conflicts)}<small>${m.conflict_rate != null ? pct(m.conflict_rate) : ""}</small></div><div class="k">conflicts</div></div>
+      <div class="kpi"><div class="v">${num(m.check_failed)}</div><div class="k">checks failed</div></div>
+      <div class="kpi"><div class="v">${num(m.lock_timeouts)}</div><div class="k">lock timeouts</div></div>
+      <div class="kpi"><div class="v" style="color:${m.recheck_failed ? C.red : C.text}">${num(m.recheck_failed)}</div><div class="k">re-check failed on main</div></div>
+      <div class="kpi"><div class="v">${num(m.claim_lost)}</div><div class="k">claim races lost</div></div>
+      <div class="kpi"><div class="v">${num(m.deploys.ok)}<small>${m.deploys.failed ? m.deploys.failed + " failed" : ""}</small></div><div class="k">deploys (feed)</div></div>
+    </div>`)}
+  <div class="grid2">
+    ${card("Landings per hour", "Hours from the start of the run.", barChart(per, { labels: m.landings_per_hour.map((_, i) => `${i}h`), colors: [C.green] }))}
+    ${card("Attempts, conflicts, landings, deploys", "Each tick is one event.", ticks([[m.attempt_times, "#8a8a8f", "attempt"], [m.conflict_times, C.red, "conflict"], [m.landings, "#f2f2f4", "landed"], [m.deploys.times, C.green, "deploy"]]))}
+  </div><div class="grid2">
+    ${card("Lock wait", `From asking for the lock to getting it. p50 ${dur(m.wait_s.p50)}, p90 ${dur(m.wait_s.p90)}, max ${dur(m.wait_s.max)}.`, hist(m.wait_s.values))}
+    ${card("Lock hold", `LOCK_IN to LOCK_OUT: fetch, rebase, quick check, push. p50 ${dur(m.hold_s.p50)}, p90 ${dur(m.hold_s.p90)}.`, hist(m.hold_s.values, { color: C.teal }))}
+  </div>${card("Landing now", "Workers between land_start and the lock (checking, or waiting for the lock).", prog ? `<table><tr><th>Worker</th><th>Issue</th><th class="num">For</th></tr>${prog}</table>` : '<div class="empty">Nobody is landing.</div>')}`;
+}
+function ticks(rows) {
+  const w = 560, pl = 64, pr = 10, lh = 20, h = rows.length * lh + 26, x = scaleX(T0(), T1(), pl, w - pr);
+  let g = "";
+  rows.forEach(([ts, color, label], i) => {
+    const y = 6 + i * lh;
+    g += `<text x="${pl - 8}" y="${y + 11}" fill="${C.muted}" font-size="10.5" text-anchor="end">${label}</text>`;
+    for (const t of ts || []) g += `<line x1="${x(t)}" x2="${x(t)}" y1="${y + 2}" y2="${y + lh - 4}" stroke="${color}" stroke-width="1.3" stroke-opacity=".85"/>`;
+  });
+  g += timeTicks(T0(), T1(), x, rows.length * lh + 4) + cursorLine(x, 0, rows.length * lh + 4);
+  return `<svg viewBox="0 0 ${w} ${h}">${g}</svg>`;
+}
+
+function secBoard() {
+  const b = S.board, t = now();
+  const rows = boardMode === "tag" ? Object.entries(b.by_tag).map(([k, v]) => [k === "-" ? "(no tag)" : k === "brief" ? "brief" : `[${k}]`, v, k === "review" ? C.msg : k === "reviewed" ? C.teal : k === "merged" ? "#cfcfd4" : k === "brief" ? C.coord : k === "idle" || k === "retire" ? C.wait : "#77777d"])
+    : Object.entries(b.by_agent).slice(0, 24).map(([k, v]) => [k, v, (S.timeline.members.find((m) => m.name === k) || {}).color || "#777"]);
+  const pills = `<span class="pills"><a data-b="tag" class="${boardMode === "tag" ? "on" : ""}">By tag</a><a data-b="agent" class="${boardMode === "agent" ? "on" : ""}">By agent</a></span>`;
+  const q = parseSignals(posts(), t).sort((a, b) => a.t - b.t);
+  const queue = q.length ? `<table><tr><th>Issue</th><th>Author</th><th>Waiting on</th><th class="num">Age</th></tr>${q.map((x) => `<tr><td>#${x.issue}</td><td>${esc(x.from)}</td><td>${esc(x.to)}</td><td class="num">${dur(t - x.t)}</td></tr>`).join("")}</table>` : '<div class="empty">No [review] post is waiting.</div>';
+  const filt = boardFilter.toLowerCase();
+  const list = posts().filter((m) => m.t <= t && (!filt || (m.agent + " " + m.text + " " + m.tag).toLowerCase().includes(filt))).slice(-300).reverse();
+  const sel = selSeq ?? (posts()[postIndexAt(t)] || {}).seq;
+  return `<div class="grid2">
+    ${card(`Posts <span style="float:right">${pills}</span>`, `${b.posts} posts.${b.text_hidden ? " Message bodies are hidden (--no-board-text)." : ""}`, hbars(rows))}
+    ${card("Review queue", `[review] posts with no [reviewed] yet${q.length ? `; oldest waits ${dur(t - q[0].t)}` : ""}.`, queue)}
+  </div>${card(`Messages <span style="float:right"><input class="filter" id="bfilter" placeholder="filter: agent, tag, text" value="${esc(boardFilter)}"></span>`, "Newest first, up to the cursor.", `<div class="msgs">${list.map((m) => msgCard(m, m.seq === sel)).join("") || '<div class="empty">No posts.</div>'}</div>`)}`;
+}
+
+function secCost() {
+  const c = S.cost;
+  if (!c.available) return card("Cost", "", `<div class="empty">Tokens unavailable: no conversation DB or transcript with token counts has been read yet.${c.note ? "<br>" + esc(c.note) : ""}</div>`);
+  const roles = Object.entries(c.by_role).sort((a, b) => b[1].usd - a[1].usd || b[1].tokens - a[1].tokens);
+  const rc = { coordinator: C.coord, worker: "#9b7fd4", reviewer: C.teal, sweep: "#8a8a8f", other: "#666" };
+  const priced = !c.unpriced_models.length;
+  const models = Object.entries(c.by_model);
+  return `${card(`Cost <span class="est">estimate</span>`, `Estimated from token counts and prices.json${c.prices_as_of ? ` (${esc(c.prices_as_of)})` : ""}; not a bill. Tokens from ${c.source === "db" ? "the conversation DBs" : c.source === "transcript" ? "transcript steps (no thinking tokens)" : "the conversation DBs where they decode, else transcript steps"}.${c.note ? " " + esc(c.note) : ""}${c.unpriced_models.length ? ` No price for ${c.unpriced_models.map(esc).join(", ")}: add it to prices.json.` : ""}`,
+    `<div class="kpis"><div class="kpi"><div class="v">≈ ${usd(c.usd)}</div><div class="k">total</div></div><div class="kpi"><div class="v">${usd(c.usd_per_hour)}</div><div class="k">per hour</div></div><div class="kpi"><div class="v">${usd(c.usd_per_closed)}</div><div class="k">per closed issue</div></div><div class="kpi"><div class="v">${pct(c.coordinator_share)}</div><div class="k">coordinator share (${c.share_basis === "usd" ? "cost" : "tokens"})</div></div><div class="kpi"><div class="v">${tok((c.tokens.input || 0) + (c.tokens.cache_read || 0) + (c.tokens.output || 0) + (c.tokens.thinking || 0))}</div><div class="k">tokens</div></div></div>`)}
+  <div class="grid2">
+    ${card("Burn", "Cumulative estimated cost over the run.", lineChart({ h: 180, series: [{ pts: c.burn.map((p) => [p.t, p.usd]), color: C.amber, area: .1 }], yfmt: (v) => "$" + num(v, v < 10 ? 1 : 0) }))}
+    ${card("By role", "Coordinator, issue workers, reviewers and sweep agents.", hbars(roles.map(([k, v]) => [`${k} (${v.conversations})`, priced ? v.usd : v.tokens, rc[k]]), { fmt: priced ? usd : tok }))}
+  </div>${card("By model", "", `<table><tr><th>Model</th><th class="num">Calls</th><th class="num">Input</th><th class="num">Cache read</th><th class="num">Output</th><th class="num">Thinking</th><th class="num">Estimate</th></tr>${models.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${num(v.calls)}</td><td class="num">${tok(v.input)}</td><td class="num">${tok(v.cache_read)}</td><td class="num">${tok(v.output)}</td><td class="num">${tok(v.thinking)}</td><td class="num">${usd(v.usd)}</td></tr>`).join("")}</table>`)}`;
+}
+
+function secQuality() {
+  const q = S.quality, ux = q.ux;
+  const uxBody = ux.available ? lineChart({ h: 200, ymax: 100, hline: { v: 80, label: "80", color: C.wait },
+    series: [{ pts: ux.points.map((p) => [p.t, p.score]), color: "#77777d", dots: true, width: 1 }, { pts: ux.rolling3.map((p) => [p.t, p.mean]), color: C.green, width: 2 }],
+    marks: ux.time_to_80_t ? [{ t: ux.time_to_80_t, color: C.wait, label: `UX 80 at +${dur(ux.time_to_80_s)}` }] : [] })
+    + `<div class="legend"><span><i style="border-color:#77777d"></i>each audit</span><span><i style="border-color:${C.green}"></i>mean of the last 3</span><span><i class="dash" style="border-color:${C.wait}"></i>80</span></div>`
+    : `<div class="empty">No UX feed. Append one line per audit to .agents/swarm/ux.jsonl (or --ux FILE):<br><span class="chip">{"t": 1767225600, "score": 82.5, "sha": "abc1234"}</span></div>`;
+  const ps = q.per_sweep.length ? `<table><tr><th>Sweep</th><th class="num">Filed</th><th class="num">Fixed</th></tr>${q.per_sweep.map((s) => `<tr><td>${esc(s.sweep)}</td><td class="num">${s.filed}</td><td class="num">${s.fixed}</td></tr>`).join("")}</table>` : '<div class="empty">No issue with a "Found by:" tag yet.</div>';
+  const sw = q.sweeps.length ? `<table>${q.sweeps.slice(-14).reverse().map((s) => `<tr><td class="muted">${clock(s.t)}</td><td>${s.kind.replace("sweep_", "")}</td><td>${s.kind === "sweep_filed" ? (s.issues || []).map((n) => "#" + n).join(" ") || "nothing" : s.kind === "sweep_skipped" ? esc(short(s.reason || "", 80)) : s.agents ? s.agents + " agents" : ""}</td></tr>`).join("")}</table>` : '<div class="empty">No sweep events (ux_sweep.py writes them).</div>';
+  return `${card("Quality", "Reopens stand in for missed defects: they count only what someone reopened. Sweep findings are issues labeled ux-found or regression filed during the run.", `<div class="kpis">
+    <div class="kpi"><div class="v">${num(q.reopened)}<small>${q.reopen_rate != null ? pct(q.reopen_rate) : ""}</small></div><div class="k">reopened</div></div>
+    <div class="kpi"><div class="v">${num(q.regressions_filed)}</div><div class="k">regressions filed</div></div>
+    <div class="kpi"><div class="v">${num(q.ux_found_filed)}<small>${num(q.ux_found_fixed)} fixed</small></div><div class="k">ux-found filed</div></div>
+    <div class="kpi"><div class="v">${num(q.sweep_runs)}<small>${q.sweep_skips} skipped</small></div><div class="k">sweeps</div></div>
+    <div class="kpi"><div class="v">${ux.last3 ?? "–"}</div><div class="k">UX, mean of last 3</div></div>
+    <div class="kpi"><div class="v">${ux.time_to_80_s != null ? dur(ux.time_to_80_s) : "–"}</div><div class="k">time to UX 80</div></div></div>`)}
+  <div class="grid2">
+    ${card("UX score", "Time to UX 80: the first audit at which the mean of the last 3 audits (this one included) is 80 or more.", uxBody)}
+    ${card("Regressions filed", "", ticks([[q.regression_times, C.red, "regression"], [q.sweeps.filter((s) => s.kind === "sweep_start").map((s) => s.t), "#8a8a8f", "sweep"]]))}
+  </div><div class="grid2">${card("Per sweep", "Issues by Found by: tag, and how many are closed now.", ps)}${card("Sweep events", "", sw)}</div>`;
+}
+
+function secScore() {
+  return card("The six swarm challenges", "Each verdict follows the rule under it, from data this run produced. Unknown means the run lacks the data (no event log, no GitHub, no tokens).",
+    `<table><tr><th>#</th><th>Challenge</th><th>Measured</th><th>Verdict</th></tr>${S.scorecard.map((s) => `<tr><td class="muted">${s.n}</td><td><b>${esc(s.challenge)}</b><div class="dim" style="font-size:11.5px">${esc(s.rule)}</div></td><td>${esc(s.measured)}</td><td>${verdict(s.verdict)}</td></tr>`).join("")}</table>`)
+    + ((S.stalls || []).length ? card("Coordinator stalls", "Board posts that mentioned @coordinator and waited 15 minutes or more for its next step.", `<table>${S.stalls.map((s) => `<tr><td>#${s.seq}</td><td>${clock(s.t)}</td><td class="num">${dur(s.gap_s)}</td></tr>`).join("")}</table>`) : "");
+}
+
+// ---------- compare ----------
+function renderCompare() {
+  const runs = EMB.compare, colors = ["#6f8fcb", "#e0a63c", "#7fb36a", "#c86fb4", "#5fb3b3", "#d4706f", "#9b7fd4", "#d98a4e"];
+  $("title").innerHTML = "swarm-dash<span class='sub'>compare</span>";
+  $("live").className = "live off"; $("live").innerHTML = '<span class="dot"></span><span>Report</span>';
+  $("tabs").style.display = "none"; $("replay").style.display = "none"; $("strip").style.display = "none"; document.querySelector(".rinfo").style.display = "none";
+  const hmax = Math.max(...runs.map((r) => r.hours), 1);
+  const chart = (key, title, note, o = {}) => card(title, note, lineChart({ t0: 0, t1: hmax * 3600, elapsed: true, h: 200, ymax: o.ymax, hline: o.hline,
+    series: runs.map((r, i) => ({ pts: r[key].map(([h, v]) => [h * 3600, v]), color: colors[i % colors.length], step: o.step, dots: o.dots })) }));
+  const legend = `<div class="legend" style="margin:14px 0">${runs.map((r, i) => `<span><i style="border-color:${colors[i % colors.length]};border-top-width:2px"></i>${esc(r.title)} <span class="dim">${esc(r.id || "")}</span></span>`).join("")}</div>`;
+  const k = [["closed", "Closed issues", num], ["agents_avg", "Agents running, avg", (v) => v ?? "–"], ["agents_max", "Agents running, max", (v) => v ?? "–"], ["agent_hours", "Agent hours", (v) => num(v, 1)],
+    ["closed_per_agent_hour", "Closed per agent hour", (v) => v ?? "–"], ["landings", "Landings", num], ["conflicts", "Conflicts", num], ["attempts", "Landing attempts", num],
+    ["usd", "Cost (estimate)", usd], ["usd_per_closed", "Cost per closed issue (estimate)", usd], ["coordinator_share", "Coordinator share", pct], ["board_posts", "Board posts", num],
+    ["reopen_rate", "Reopen rate", pct], ["ux_last3", "UX, last 3", (v) => v ?? "–"], ["time_to_ux80_s", "Time to UX 80", dur], ["claim_to_land_p50_s", "Claim to land, p50", dur]];
+  const table = `<table><tr><th></th>${runs.map((r, i) => `<th class="num" style="color:${colors[i % colors.length]}">${esc(short(r.title, 22))}</th>`).join("")}</tr>${k.map(([key, label, f]) => `<tr><td>${label}</td>${runs.map((r) => `<td class="num">${f(r.kpi[key])}</td>`).join("")}</tr>`).join("")}
+    <tr><td>Scorecard</td>${runs.map((r) => `<td class="num">${r.scorecard.map((s) => s.verdict === "solved" ? "●" : s.verdict === "partly" ? "◐" : s.verdict === "not solved" ? "○" : "·").join(" ")}</td>`).join("")}</tr></table>`;
+  $("main").innerHTML = legend + `<div class="grid2">${chart("agents", "Agents running", "10-minute mean, by hours since each run started.")}${chart("closed", "Closed issues", "Cumulative.", { step: true })}</div>
+    <div class="grid2">${chart("burn", "Cost (estimate)", "Cumulative estimated USD.")}${chart("ux", "UX score", "Only for runs with a ux.jsonl feed.", { ymax: 100, dots: true, hline: { v: 80, label: "80" } })}</div>` + card("Numbers", "Estimates are labeled; the scorecard row reads ● solved, ◐ partly, ○ not solved, · unknown.", table);
+  $("foot").textContent = "swarm-dash compare · generated " + new Date().toLocaleString();
+}
+
+// ---------- render ----------
+const SECTIONS = { overview: secOverview, timeline: secTimeline, graph: secGraph, flow: secFlow, merge: secMerge, board: secBoard, cost: secCost, quality: secQuality, scorecard: secScore };
+function render() {
+  if (!S) return;
+  const m = S.meta;
+  $("title").innerHTML = `${esc(m.title)}<span class="sub">swarm-dash${m.demo ? " · synthetic demo data" : ""}</span>`;
+  document.title = `${m.title} · swarm-dash`;
+  const lv = $("live");
+  if (m.report) { lv.className = "live off"; lv.innerHTML = '<span class="dot"></span><span>Report</span>'; }
+  else if (m.live) { lv.className = "live"; lv.innerHTML = '<span class="dot"></span><span>Live</span>'; }
+  else { lv.className = "live off"; lv.innerHTML = '<span class="dot"></span><span>Ended</span>'; }
+  if (!SECTIONS[tab]) tab = "overview";
+  renderTabs(); renderStrip(); renderReplay();
+  const scroll = $("main").querySelector(".msgs") ? $("main").querySelector(".msgs").scrollTop : 0;
+  $("main").innerHTML = SECTIONS[tab]();
+  if ($("main").querySelector(".msgs") && cursor == null) $("main").querySelector(".msgs").scrollTop = scroll;
+  bind();
+  $("foot").innerHTML = `run ${esc(m.id || "")} · coordinator ${esc((m.conversation || "").slice(0, 8))} · ${esc(m.slug || m.repo || "")} · started ${new Date(m.start * 1000).toLocaleString()}${m.report ? " · report generated " + new Date().toLocaleString() : ""}`;
+}
+function bind() {
+  for (const a of document.querySelectorAll("[data-g]")) a.onclick = () => { graphMode = a.dataset.g; render(); };
+  for (const a of document.querySelectorAll("[data-b]")) a.onclick = () => { boardMode = a.dataset.b; render(); };
+  for (const a of document.querySelectorAll("[data-lane]")) a.onclick = () => { laneMode = a.dataset.lane; render(); };
+  for (const el of document.querySelectorAll("#tlsvg [data-seq]")) el.onclick = () => { selSeq = +el.dataset.seq; const p = posts().find((x) => x.seq === selSeq); if (p) cursor = p.t; tab = "board"; location.hash = tab; render(); };
+  for (const el of document.querySelectorAll(".msgs .msg")) el.onclick = () => { selSeq = +el.dataset.seq; const p = posts().find((x) => x.seq === selSeq); if (p) cursor = p.t; render(); };
+  const f = $("bfilter");
+  if (f) { f.oninput = () => { boardFilter = f.value; const pos = f.selectionStart; render(); const g = $("bfilter"); g.focus(); g.setSelectionRange(pos, pos); }; }
+}
+async function poll() {
+  try {
+    const run = new URLSearchParams(location.search).get("run");
+    const r = await fetch(run ? `api/run/${encodeURIComponent(run)}` : "api/state", { cache: "no-store" });
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.error || r.statusText);
+    S = body; $("err").style.display = "none";
+    render();
+    if (run) return;
+  } catch (e) {
+    $("err").textContent = (S ? "Could not refresh (showing the last data): " : "") + e.message;
+    $("err").style.display = "block";
+  }
+  setTimeout(poll, 15000);
+}
+window.addEventListener("hashchange", () => { const t = location.hash.slice(1); if (t && t !== tab && SECTIONS[t]) { tab = t; render(); } });
+if (EMB && EMB.compare) renderCompare();
+else if (EMB) { S = EMB; render(); }
+else poll();
+</script>
+</body>
+</html>
