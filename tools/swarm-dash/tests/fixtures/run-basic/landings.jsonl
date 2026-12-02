@@ -1,0 +1,3 @@
+{"sha": "aaa1111", "t": 1800001630, "fixes": [1], "subject": "First task (Fixes #1)"}
+{"sha": "bbb2222", "t": 1800003520, "fixes": [2], "subject": "Second task (Fixes #2)"}
+{"sha": "ccc3333", "t": 1800005000, "fixes": [7], "subject": "Fix the greeting (Fixes #7)"}

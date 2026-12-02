@@ -1,0 +1,12 @@
+{"seq": 1, "t": 1800000010, "agent": "coordinator", "kind": "brief", "text": "@reviewer You are `reviewer`. Review each [review] post."}
+{"seq": 2, "t": 1800000020, "agent": "coordinator", "kind": "brief", "text": "@dev-1 You are `dev-1`, an issue worker. Your first issue is #1."}
+{"seq": 3, "t": 1800001200, "agent": "dev-1", "kind": null, "text": "@reviewer [review] #1 issue-1"}
+{"seq": 4, "t": 1800001400, "agent": "reviewer", "kind": null, "text": "@dev-1 [reviewed] #1 approve"}
+{"seq": 5, "t": 1800001640, "agent": "dev-1", "kind": null, "text": "@coordinator [merged] #1 first task"}
+{"seq": 6, "t": 1800002400, "agent": "dev-2", "kind": null, "text": "@reviewer [review] #2 issue-2"}
+{"seq": 7, "t": 1800002500, "agent": "reviewer", "kind": null, "text": "@dev-2 [reviewed] #2 src/x.py:3 add a test for the empty case"}
+{"seq": 8, "t": 1800002900, "agent": "dev-2", "kind": null, "text": "@reviewer [review] #2 issue-2"}
+{"seq": 9, "t": 1800003000, "agent": "reviewer", "kind": null, "text": "@dev-2 [reviewed] #2 approve\n@dev-1 [reviewed] #9 approve"}
+{"seq": 10, "t": 1800003650, "agent": "dev-2", "kind": null, "text": "@coordinator [merged] #2 second task"}
+{"seq": 11, "t": 1800003700, "agent": "dev-2", "kind": null, "text": "@coordinator [retire]"}
+{"seq": 12, "t": 1800005200, "agent": "dev-1", "kind": null, "text": "@coordinator [idle]"}

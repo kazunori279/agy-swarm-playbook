@@ -1,0 +1,6 @@
+{"t": 1800000005, "name": "coordinator", "role": "coordinator", "phase": "RUNNING", "killed": false, "conversation_id": "c0000000-0000-4000-8000-000000000000"}
+{"t": 1800000005, "name": "reviewer", "role": "worker", "phase": "RUNNING", "killed": false, "conversation_id": "c1000000-0000-4000-8000-000000000000"}
+{"t": 1800000005, "name": "dev-1", "role": "worker", "phase": "RUNNING", "killed": false, "conversation_id": "c2000000-0000-4000-8000-000000000000"}
+{"t": 1800001850, "name": "dev-2", "role": "worker", "phase": "RUNNING", "killed": false, "conversation_id": "c3000000-0000-4000-8000-000000000000"}
+{"t": 1800001850, "name": "dev-3", "role": "worker", "phase": "RUNNING", "killed": false, "conversation_id": "c4000000-0000-4000-8000-000000000000"}
+{"t": 1800003800, "name": "dev-2", "role": "worker", "phase": "KILLED", "killed": true, "conversation_id": "c3000000-0000-4000-8000-000000000000"}

@@ -1,0 +1,37 @@
+{
+ "coordinator": {
+  "conversation_id": "c0000000-0000-4000-8000-000000000000",
+  "role": "coordinator",
+  "phase": "RUNNING",
+  "killed": false,
+  "model": "gemini-4-argon-high"
+ },
+ "reviewer": {
+  "conversation_id": "c1000000-0000-4000-8000-000000000000",
+  "role": "worker",
+  "phase": "RUNNING",
+  "killed": false,
+  "model": "gemini-4-argon-high"
+ },
+ "dev-1": {
+  "conversation_id": "c2000000-0000-4000-8000-000000000000",
+  "role": "worker",
+  "phase": "RUNNING",
+  "killed": false,
+  "model": "gemini-4-argon-high"
+ },
+ "dev-2": {
+  "conversation_id": "c3000000-0000-4000-8000-000000000000",
+  "role": "worker",
+  "phase": "KILLED",
+  "killed": true,
+  "model": "gemini-4-argon-high"
+ },
+ "dev-3": {
+  "conversation_id": "c4000000-0000-4000-8000-000000000000",
+  "role": "worker",
+  "phase": "RUNNING",
+  "killed": false,
+  "model": "gemini-4-argon-high"
+ }
+}

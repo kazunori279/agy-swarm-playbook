@@ -1,0 +1,9 @@
+{
+ "id": "20270115-0800-c0000000",
+ "title": "fixture swarm",
+ "conversation": "c0000000-0000-4000-8000-000000000000",
+ "start": 1800000000,
+ "repo": "/tmp/example",
+ "slug": "example/hello",
+ "sources": {}
+}

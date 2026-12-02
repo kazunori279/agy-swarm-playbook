@@ -1,0 +1,113 @@
+[
+ {
+  "number": 1,
+  "title": "First task",
+  "state": "closed",
+  "labels": [
+   "P0",
+   "claimed:dev-1"
+  ],
+  "created_at": "2027-01-15T07:50:00Z",
+  "closed_at": "2027-01-15T09:20:00Z",
+  "updated_at": "2027-01-15T09:20:00Z",
+  "user": "example",
+  "blocked_by": [],
+  "found_by": null
+ },
+ {
+  "number": 2,
+  "title": "Second task",
+  "state": "closed",
+  "labels": [
+   "P1",
+   "claimed:dev-2"
+  ],
+  "created_at": "2027-01-15T07:50:00Z",
+  "closed_at": "2027-01-15T09:00:00Z",
+  "updated_at": "2027-01-15T09:00:00Z",
+  "user": "example",
+  "blocked_by": [
+   1
+  ],
+  "found_by": null
+ },
+ {
+  "number": 3,
+  "title": "Third task",
+  "state": "open",
+  "labels": [
+   "P1",
+   "claimed:dev-3"
+  ],
+  "created_at": "2027-01-15T07:50:00Z",
+  "closed_at": null,
+  "updated_at": "2027-01-15T07:50:00Z",
+  "user": "example",
+  "blocked_by": [
+   1
+  ],
+  "found_by": null
+ },
+ {
+  "number": 4,
+  "title": "Fourth task",
+  "state": "open",
+  "labels": [
+   "P2"
+  ],
+  "created_at": "2027-01-15T07:50:00Z",
+  "closed_at": null,
+  "updated_at": "2027-01-15T07:50:00Z",
+  "user": "example",
+  "blocked_by": [
+   2
+  ],
+  "found_by": null
+ },
+ {
+  "number": 5,
+  "title": "Fifth task",
+  "state": "open",
+  "labels": [
+   "P2"
+  ],
+  "created_at": "2027-01-15T07:50:00Z",
+  "closed_at": null,
+  "updated_at": "2027-01-15T07:50:00Z",
+  "user": "example",
+  "blocked_by": [
+   3
+  ],
+  "found_by": null
+ },
+ {
+  "number": 6,
+  "title": "Button label is cut off",
+  "state": "open",
+  "labels": [
+   "P2",
+   "ux-found"
+  ],
+  "created_at": "2027-01-15T09:06:40Z",
+  "closed_at": null,
+  "updated_at": "2027-01-15T09:06:40Z",
+  "user": "example",
+  "blocked_by": [],
+  "found_by": "sweep-0905-1"
+ },
+ {
+  "number": 7,
+  "title": "Greeting broke after #2",
+  "state": "closed",
+  "labels": [
+   "P1",
+   "regression"
+  ],
+  "created_at": "2027-01-15T09:10:00Z",
+  "closed_at": "2027-01-15T09:23:20Z",
+  "updated_at": "2027-01-15T09:23:20Z",
+  "user": "example",
+  "blocked_by": [],
+  "found_by": null
+ }
+]

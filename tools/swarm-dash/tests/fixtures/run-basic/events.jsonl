@@ -1,0 +1,16 @@
+{"t": 1800000060, "kind": "claim_won", "issue": 1, "worker": "dev-1", "claimed_for": "dev-1"}
+{"t": 1800001500, "kind": "land_start", "issue": 1, "worker": "dev-1", "fast": false}
+{"t": 1800001600, "kind": "lock_in", "issue": 1, "worker": "dev-1", "wait_s": 20}
+{"t": 1800001630, "kind": "lock_out", "issue": 1, "worker": "dev-1", "held_s": 30}
+{"t": 1800001630, "kind": "landed", "issue": 1, "worker": "dev-1", "sha": "aaa1111", "wait_s": 20}
+{"t": 1800001900, "kind": "claim_won", "issue": 2, "worker": "dev-2", "claimed_for": "dev-2"}
+{"t": 1800001905, "kind": "claim_lost", "issue": 2, "worker": "dev-3", "claimed_for": "dev-3", "holder": "dev-2"}
+{"t": 1800003300, "kind": "land_start", "issue": 2, "worker": "issue-2", "fast": false}
+{"t": 1800003310, "kind": "conflict", "issue": 2, "worker": "issue-2", "stage": "before_check"}
+{"t": 1800003400, "kind": "land_start", "issue": 2, "worker": "issue-2", "fast": true}
+{"t": 1800003500, "kind": "lock_in", "issue": 2, "worker": "issue-2", "wait_s": 40}
+{"t": 1800003520, "kind": "lock_out", "issue": 2, "worker": "issue-2", "held_s": 20}
+{"t": 1800003520, "kind": "landed", "issue": 2, "worker": "issue-2", "sha": "bbb2222", "wait_s": 40}
+{"t": 1800003700, "kind": "recheck_failed", "issue": 2, "worker": "issue-2", "sha": "bbb2222"}
+{"t": 1800003900, "kind": "sweep_start", "issue": null, "worker": "main", "agents": 2, "ready": 2, "seeds_open": 3}
+{"t": 1800004300, "kind": "sweep_filed", "issue": null, "worker": "main", "issues": [6], "minutes": 7}

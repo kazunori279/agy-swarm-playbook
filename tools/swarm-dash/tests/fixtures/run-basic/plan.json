@@ -1,0 +1,18 @@
+{
+ "goal": "Finish the fixture backlog",
+ "groups": [
+  {
+   "name": "Issue workers",
+   "workers": [
+    "dev-1",
+    "dev-3"
+   ]
+  },
+  {
+   "name": "Review",
+   "workers": [
+    "reviewer"
+   ]
+  }
+ ]
+}
