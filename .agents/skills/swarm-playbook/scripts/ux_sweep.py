@@ -22,10 +22,14 @@
 # - At most `per_hour` (15) new ux-found issues per hour across all agents.
 # - Each agent gets `minutes` (25) and first re-tests the issues of its group closed since
 #   the last sweep, reopening those that still fail.
+# Each start, skip and result is also appended to the swarm event log that swarm-dash reads
+# (see event() below); SWARM_EVENTS=/dev/null turns it off.
 # Primitives (agent, parallel, log, args, WORKSPACES) come from run_workflow.
 import asyncio
 import datetime
+import hashlib
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -50,6 +54,29 @@ RESULT = {
     "required": ["filed", "summary"],
 }
 t0 = time.time()
+
+
+def event(kind, **extra):
+    """One line in the swarm event log (the key land.sh uses for its lock); never raises."""
+    try:
+
+        def git(*a):
+            r = subprocess.run(
+                ("git",) + a, capture_output=True, text=True, timeout=10, cwd=REPO
+            )
+            return r.stdout.strip()
+
+        key = hashlib.sha1(git("remote", "get-url", "origin").encode()).hexdigest()
+        path = os.environ.get("SWARM_EVENTS") or os.path.expanduser(
+            f"~/.cache/agy-swarm/{key[:12]}/events.jsonl"
+        )
+        worker = os.environ.get("SWARM_WORKER") or git("branch", "--show-current")
+        rec = {"t": round(time.time(), 3), "kind": kind, "issue": None, "worker": worker}
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "a") as f:
+            f.write(json.dumps({**rec, **extra}) + "\n")
+    except Exception:
+        pass
 
 
 def read_config():
@@ -193,6 +220,7 @@ async def one(job):
 
 how, groups, real = read_config()
 if not groups:
+    event("sweep_skipped", reason="no journeys in sweep.md")
     raise SystemExit(f"no journeys: add a '## Journeys' list to {CONFIG}")
 try:
     last = json.loads(STATE.read_text())
@@ -210,6 +238,7 @@ elif left <= 0:
     skip = f"{PER_HOUR} ux-found issues were already filed in the last hour"
 if skip:
     log(f"sweep skipped: {skip}")
+    event("sweep_skipped", reason=skip)
     print(json.dumps({"filed": [], "skipped": skip}))
 else:
     n = max(1, min(AGENTS if seeds else AFTER_SEEDS, len(groups), left))
@@ -226,12 +255,18 @@ else:
     log(
         f"sweep: {n} agents, at most {cap} new issues each ({ready} ready, {seeds} seed issues open)"
     )
+    event("sweep_start", agents=n, ready=ready, seeds_open=seeds)
     results = await parallel(
         [(how, g, cap, f"sweep-{stamp}-{x + 1}", since, real) for x, g in enumerate(jobs)],
         one,
     )
     for g, r in zip(jobs, results):
         log(f"{g[:50]}: filed {r.get('filed')}: {str(r.get('summary'))[:100]}")
+    event(
+        "sweep_filed",
+        issues=sorted({i for r in results for i in r.get("filed", [])}),
+        minutes=round((time.time() - t0) / 60),
+    )
     print(
         json.dumps(
             {

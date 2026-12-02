@@ -30,8 +30,26 @@ LOCK_WAIT=${LOCK_WAIT:-1800}
 remote=$(git remote get-url origin)
 lock=${MERGE_LOCK:-${TMPDIR:-/tmp}/swarm-merge-$(printf '%s' "$remote" | sha1sum | cut -c1-12).lock}
 
+# ev KIND [JSON-FIELDS]: append one line to the swarm event log that swarm-dash reads, next
+# to the merge lock's key: $HOME/.cache/agy-swarm/<sha1 of the remote, 12>/events.jsonl, or
+# SWARM_EVENTS (/dev/null turns it off). The worker is SWARM_WORKER, else the branch.
+# Logging never changes the output or the exit code.
+ev() {
+  {
+    local f=${SWARM_EVENTS:-} w=${SWARM_WORKER:-} i=${n//[^0-9]/}
+    [[ -n $f ]] || f=${HOME:-}/.cache/agy-swarm/$(printf '%s' "$(git remote get-url origin)" | sha1sum | cut -c1-12)/events.jsonl
+    [[ -n $w ]] || w=$(git branch --show-current)
+    mkdir -p "$(dirname "$f")"
+    printf '{"t":%s,"kind":"%s","issue":%s,"worker":"%s"%s}\n' "$(date +%s)" "$1" "${i:-null}" \
+      "${w//[^A-Za-z0-9._\/-]/}" "${2:+,$2}" >>"$f"
+  } 2>/dev/null || true
+}
+
+ev land_start "\"fast\":$([ "$fast" = "--fast" ] && echo true || echo false)"
+
 conflict() {
   git rebase --abort 2>/dev/null
+  ev conflict "\"stage\":\"$2\""
   echo "issue-$n conflicts with main ($1). Nothing was pushed. Resolve it outside the lock:"
   echo "  git fetch origin && git rebase origin/main   # keep both sides' changes, then git add + git rebase --continue"
   echo "  then run: land.sh $n --fast"
@@ -39,33 +57,44 @@ conflict() {
 }
 
 git fetch -q origin
-git rebase -q origin/main || conflict "before the full check"
+git rebase -q origin/main || conflict "before the full check" before_check
 if [ "$fast" != "--fast" ]; then
-  $VERIFY || { echo "full check failed on issue-$n: fix it on the branch and run again"; exit 1; }
+  $VERIFY || { ev check_failed '"stage":"full"'; echo "full check failed on issue-$n: fix it on the branch and run again"; exit 1; }
 fi
 
 exec 9>"$lock"
+asked=$(date +%s)
 if ! flock -w "$LOCK_WAIT" 9; then
+  ev lock_wait_timeout "\"wait_s\":$(($(date +%s) - asked))"
   echo "merge lock not free within ${LOCK_WAIT}s: run land.sh again"; exit 2
 fi
-echo "LOCK_IN $(date +%s)"
+lock_in=$(date +%s) wait_s=$((lock_in - asked))
+echo "LOCK_IN $lock_in"
+ev lock_in "\"wait_s\":$wait_s"
 git fetch -q origin
 if ! git rebase -q origin/main; then
-  echo "LOCK_OUT $(date +%s)"
+  lock_out=$(date +%s)
+  echo "LOCK_OUT $lock_out"
   flock -u 9
-  conflict "main moved while the full check ran"
+  ev lock_out "\"held_s\":$((lock_out - lock_in))"
+  conflict "main moved while the full check ran" in_lock
 fi
 $VERIFY_FAST && git push -q origin HEAD:main
 r=$?
-echo "LOCK_OUT $(date +%s)"
+lock_out=$(date +%s)
+echo "LOCK_OUT $lock_out"
 flock -u 9
+ev lock_out "\"held_s\":$((lock_out - lock_in))"
 if [ $r -ne 0 ]; then
+  ev check_failed '"stage":"in_lock"'
   echo "landing issue-$n failed inside the lock (nothing pushed): fix it and run again"; exit 1
 fi
 
 git push -q origin --delete "issue-$n" 2>/dev/null || true
 sha=$(git rev-parse --short HEAD)
+ev landed "\"sha\":\"${sha//[^0-9a-f]/}\",\"wait_s\":$wait_s"
 if ! $VERIFY; then
+  ev recheck_failed "\"sha\":\"${sha//[^0-9a-f]/}\""
   echo "landed $sha but the full check now fails on main: fix it at once or file a P1 regression naming $sha"
   exit 3
 fi

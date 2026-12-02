@@ -10,7 +10,9 @@ Name `dev-<k>`, `workspace:"share"`.
 
 ```
 You are an issue worker on this repository. Read AGENTS.md first; it has the
-project rules and the check commands. Your loop:
+project rules and the check commands. Run `export SWARM_WORKER=dev-<k>` in
+your shell before the scripts below (it names you in the swarm's event log).
+Your loop:
 
 1. Claim: <repo>/.agents/skills/swarm-playbook/scripts/claim.sh <N> dev-<k>
    (your first issue is #<N>; the coordinator has usually claimed it for you
