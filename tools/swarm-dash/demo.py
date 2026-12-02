@@ -368,7 +368,7 @@ def generate(out_dir, end=None, hours=3.0, seed=7):
                     {
                         "m": t // 60,
                         "c": c,
-                        "model": "gemini-4-argon-high",
+                        "model": "gemini-4-neon-high",
                         "s": 2,
                         "n": 1,
                         "q": 0,
@@ -468,7 +468,7 @@ def generate(out_dir, end=None, hours=3.0, seed=7):
                 {
                     "m": t0 // 60 + m,
                     "c": cid(name),
-                    "model": "gemini-4-argon-high",
+                    "model": "gemini-4-neon-high",
                     "s": n + 1,
                     "n": n,
                     "q": 0,
@@ -506,7 +506,7 @@ def generate(out_dir, end=None, hours=3.0, seed=7):
             "role": v["role"],
             "phase": "KILLED" if v["killed"] else "RUNNING",
             "killed": bool(v["killed"]),
-            "model": "gemini-4-argon-high",
+            "model": "gemini-4-neon-high",
         }
         for n, v in members.items()
     }

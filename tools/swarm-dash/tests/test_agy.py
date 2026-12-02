@@ -102,8 +102,8 @@ class Tokens(unittest.TestCase):
                 db,
                 "w",
                 [
-                    ("gemini-4-argon-high", 10, 2, 30, 1, None),
-                    ("gemini-4-argon-high", 5, 1, 0, 0, None),
+                    ("gemini-4-neon-high", 10, 2, 30, 1, None),
+                    ("gemini-4-neon-high", 5, 1, 0, 0, None),
                     ("other-model", 7, 7, 7, 7, "parent"),
                 ],
             )
@@ -111,7 +111,7 @@ class Tokens(unittest.TestCase):
             self.assertEqual(
                 got,
                 {
-                    "gemini-4-argon-high": {
+                    "gemini-4-neon-high": {
                         "calls": 2,
                         "input": 15,
                         "cache_read": 30,

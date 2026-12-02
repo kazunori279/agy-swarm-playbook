@@ -116,7 +116,7 @@ def agy_home(
                         "role": "coordinator",
                         "phase": "RUNNING",
                         "killed": False,
-                        "model": "gemini-4-argon-high",
+                        "model": "gemini-4-neon-high",
                         "workspace": "/secret/path",
                     },
                     "dev-1": {
@@ -124,7 +124,7 @@ def agy_home(
                         "role": "worker",
                         "phase": "RUNNING",
                         "killed": False,
-                        "model": "gemini-4-argon-high",
+                        "model": "gemini-4-neon-high",
                     },
                 },
             }
@@ -166,7 +166,7 @@ def agy_home(
                     1,
                     "2027-01-15T08:00:05Z",
                     "PLANNER_RESPONSE",
-                    model="gemini-4-argon-high",
+                    model="gemini-4-neon-high",
                     input_tokens="1000",
                     cache_read_tokens="5000",
                     output_tokens="100",
@@ -185,7 +185,7 @@ def agy_home(
                     0,
                     "2027-01-15T08:01:00Z",
                     "PLANNER_RESPONSE",
-                    model="gemini-4-argon-high",
+                    model="gemini-4-neon-high",
                     input_tokens=2000,
                     cache_read_tokens=0,
                     output_tokens=200,
@@ -212,15 +212,15 @@ def agy_home(
     token_db(
         root / "conversations" / f"{coord}.db",
         coord,
-        [("gemini-4-argon-high", 1000, 100, 5000, 30, None)],
+        [("gemini-4-neon-high", 1000, 100, 5000, 30, None)],
         repo,
     )
     token_db(
         root / "conversations" / f"{worker}.db",
         worker,
         [
-            ("gemini-4-argon-high", 2000, 200, 0, 50, None),
-            ("gemini-4-argon-high", 9999, 9999, 0, 0, coord),
+            ("gemini-4-neon-high", 2000, 200, 0, 50, None),
+            ("gemini-4-neon-high", 9999, 9999, 0, 0, coord),
         ],
         repo,
     )

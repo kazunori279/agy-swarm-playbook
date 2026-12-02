@@ -17,7 +17,10 @@ import store  # noqa: E402
 T0 = 1800000000
 FIXTURE = HERE / "fixtures" / "run-basic"
 PRICES = {
-    "models": {"gemini-4-argon": {"input": 2.0, "cache_read": 0.10, "output": 10.0}}
+    "models": {
+        "gemini-4-neon": {"input": 3.0, "cache_read": 0.15, "output": 15.0},
+        "gemini-4-hydrogen": {"input": 1.5, "cache_read": 0.075, "output": 7.5},
+    }
 }
 WALL = T0 + 30 * 86400  # long after the run: it is shown as finished, at its last data
 
@@ -185,14 +188,24 @@ class Cost(unittest.TestCase):
         c = state()["cost"]
         self.assertTrue(c["estimate"])
         self.assertEqual(c["source"], "mixed")
-        self.assertEqual(c["by_role"]["coordinator"]["usd"], 0.09)  # from tokens.json
+        # Worked out by hand, $ per 1M tokens: neon 3 / 0.15 / 15, hydrogen 1.5 / 0.075 / 7.5
+        # (input / cache read / output + thinking).
+        coord = (24000 * 3 + 120000 * 0.15 + (2400 + 600) * 15) / 1e6  # tokens.json, neon
+        dev1 = (68000 * 1.5 + 340000 * 0.075 + (10200 + 1000) * 7.5) / 1e6  # tokens.json, hydrogen
+        reviewer = 9 * (500 * 3 + 2000 * 0.15 + 50 * 15) / 1e6  # transcript rows, neon
+        dev2 = 32 * (1500 * 1.5 + 8000 * 0.075 + 200 * 7.5) / 1e6  # transcript rows, hydrogen
+        dev3 = 9 * (1000 * 1.5 + 4000 * 0.075 + 100 * 7.5) / 1e6
+        sweeps = 12 * (800 * 1.5 + 3000 * 0.075 + 100 * 7.5) / 1e6  # one DB failed to decode
+        total = coord + dev1 + reviewer + dev2 + dev3 + sweeps
+        self.assertEqual(c["usd"], round(total, 2))  # 0.56
+        self.assertEqual(c["by_role"]["coordinator"]["usd"], round(coord, 2))
+        self.assertEqual(c["by_role"]["reviewer"]["usd"], round(reviewer, 2))
+        self.assertEqual(c["by_role"]["worker"]["usd"], round(dev1 + dev2 + dev3, 2))
+        self.assertEqual(c["by_role"]["sweep"]["usd"], round(sweeps, 2))
         self.assertEqual(c["by_role"]["sweep"]["conversations"], 2)
-        # the reviewer comes from transcript rows: 9 calls x (500 in, 2000 cache, 50 out)
-        self.assertAlmostEqual(
-            c["by_role"]["reviewer"]["usd"],
-            round(9 * (500 * 2 + 2000 * 0.1 + 50 * 10) / 1e6, 2),
-        )
-        self.assertAlmostEqual(c["coordinator_share"], 0.09 / c["usd"], delta=0.01)
+        self.assertEqual(c["by_model"]["gemini-4-neon-high"]["usd"], round(coord + reviewer, 2))
+        self.assertEqual(c["by_model"]["gemini-4-hydrogen-high"]["usd"], round(total - coord - reviewer, 2))
+        self.assertEqual(c["coordinator_share"], round(coord / total, 4))  # 24%
         self.assertEqual(c["share_basis"], "usd")
         self.assertAlmostEqual(c["usd_per_closed"], round(c["usd"] / 3, 2), places=2)
         self.assertAlmostEqual(c["burn"][-1]["usd"], c["usd"], places=1)
@@ -200,14 +213,14 @@ class Cost(unittest.TestCase):
     def test_unknown_model_shows_tokens_only(self):
         c = state(prices={})["cost"]
         self.assertEqual(c["usd"], 0)
-        self.assertEqual(c["unpriced_models"], ["gemini-4-argon-high"])
+        self.assertEqual(c["unpriced_models"], ["gemini-4-hydrogen-high", "gemini-4-neon-high"])
         self.assertEqual(c["share_basis"], "tokens")
         self.assertGreater(c["coordinator_share"], 0)
 
     def test_price_prefix_match(self):
-        P = {"models": {"gemini-4": {"input": 1}, "gemini-4-argon": {"input": 2}}}
-        self.assertEqual(metrics.price_for(P, "gemini-4-argon-high")["input"], 2)
-        self.assertEqual(metrics.price_for(P, "gemini-4-neon")["input"], 1)
+        P = {"models": {"gemini-4": {"input": 1}, "gemini-4-neon": {"input": 2}}}
+        self.assertEqual(metrics.price_for(P, "gemini-4-neon-high")["input"], 2)
+        self.assertEqual(metrics.price_for(P, "gemini-4-hydrogen")["input"], 1)
         self.assertIsNone(metrics.price_for(P, "other"))
 
     def test_no_tokens_at_all(self):

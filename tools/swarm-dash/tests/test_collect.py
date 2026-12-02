@@ -76,14 +76,14 @@ class Collect(unittest.TestCase):
             len(S["events"]), 1
         )  # the event from before the run is not copied
         self.assertEqual(
-            S["tokens"][self.coord]["models"]["gemini-4-argon-high"]["thinking"], 30
+            S["tokens"][self.coord]["models"]["gemini-4-neon-high"]["thinking"], 30
         )
         # the worker DB holds one forked call of the coordinator: not counted
         self.assertEqual(
-            S["tokens"][self.worker]["models"]["gemini-4-argon-high"]["calls"], 1
+            S["tokens"][self.worker]["models"]["gemini-4-neon-high"]["calls"], 1
         )
         rows = {(r["c"], r["model"]): r for r in S["agents"]}
-        self.assertEqual(rows[(self.coord, "gemini-4-argon-high")]["i"], 1000)
+        self.assertEqual(rows[(self.coord, "gemini-4-neon-high")]["i"], 1000)
         self.assertEqual(sum(r["q"] for r in S["agents"] if r["c"] == self.worker), 1)
         self.assertEqual(
             S["convs"]["c0000000-0000-4000-8000-00000000000c"]["type"], "workflow"

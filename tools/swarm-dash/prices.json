@@ -1,8 +1,7 @@
 {
-  "_comment": "Estimated USD per 1M tokens, used only for the dashboard's cost estimate. Edit to match your price list; a model name matches the longest key it starts with (gemini-4-argon-high uses gemini-4-argon). Thinking tokens are priced as output. Models not listed show tokens only.",
+  "_comment": "Estimated USD per 1M tokens, used only for the dashboard's cost estimate. Edit to match your price list; a model name matches the longest key it starts with (gemini-4-neon-high uses gemini-4-neon). Thinking tokens are priced as output. Models not listed show tokens only.",
   "as_of": "2026-11-25, Vertex AI list prices, global endpoint",
   "models": {
-    "gemini-4-argon": {"input": 2.0, "cache_read": 0.10, "output": 10.0},
     "gemini-4-carbon": {"input": 2.0, "cache_read": 0.10, "output": 10.0},
     "gemini-4-neon": {"input": 3.0, "cache_read": 0.15, "output": 15.0},
     "gemini-4-hydrogen": {"input": 1.5, "cache_read": 0.075, "output": 7.5}
