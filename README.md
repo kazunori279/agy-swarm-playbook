@@ -140,6 +140,7 @@ flowchart TB
 tools/
   new_project.sh                   create a GitHub repo from a template, install the skill, file the backlog
   seed_issues.py                   file a backlog.md as issues #1..#N with "Blocked by:" lines
+  swarm-dash/                      a local dashboard: health, flow, merge queue, board, cost, quality
 examples/
   01-hello-swarm/                  5 issues, about 5 minutes, Python standard library only
   02-live-ai-concierge/            the real one: spec, 12 UI screenshots, scaffold, 92-issue backlog
@@ -188,6 +189,47 @@ real model decides (see
 - [ ] `.agents/swarm/sweep.md` with how to test and a list of journeys
 - [ ] If the project calls an LLM or a live API: real-service checks in sweep.md and a `make verify-live`
 - [ ] Credentials that will not expire mid-run; a model quota that fits 12-30 agents
+- [ ] `swarm-dash` running (`python3 tools/swarm-dash/swarm_dash.py serve`), so the run is archived as it goes
+
+## Watching a swarm
+
+The Swarm UI shows the board and who is waiting on whom. `tools/swarm-dash`
+adds what it does not: whether the swarm is healthy, whether work is flowing,
+and what it costs. Start it in the project's working copy before a long run:
+
+```bash
+python3 /path/to/agy-swarm-playbook/tools/swarm-dash/swarm_dash.py serve
+# open http://127.0.0.1:8790/  (or try it first with: serve --demo)
+```
+
+![swarm-dash overview tab, on synthetic demo data](docs/images/swarm-dash.png)
+
+It shows a health strip with alerts taken from this playbook's own rules
+(stale claims, approved branches nobody landed, idle workers, a stuck merge
+queue, quota errors, a silent coordinator, main left red), a timeline with one
+lane per member, a hive view of the team, agents at once and closed issues over
+time, the merge queue (attempts, conflicts, lock wait and hold), the board, the
+estimated cost, quality (reopens, sweep findings, and a UX score curve if you
+feed one), and the six challenges from the benchmark rated for your run. A
+replay bar steps back through the run. `report` writes one run as a single HTML
+file and `compare` puts several runs on the same charts.
+
+- **Data sources:** agy's local files (swarm board, members, transcripts, token
+  counts), GitHub issues and events through `gh`, `git log` of `main`, and an
+  event log that `land.sh`, `claim.sh` and `ux_sweep.py` write. It archives as it
+  goes, because agy deletes old conversations.
+- **Privacy:** everything stays on your machine. The server listens on
+  127.0.0.1 only; transcripts are reduced to counts; `--no-board-text` hides
+  board messages.
+- **Cost is an estimate:** token counts times the prices in
+  `tools/swarm-dash/prices.json`, which you can edit. The page labels it as such.
+- **The event log:** the scripts append one JSON line per claim, landing step
+  and sweep to `~/.cache/agy-swarm/<repo key>/events.jsonl`. It is on by default
+  and never changes a script's output; `export SWARM_EVENTS=/dev/null` turns it
+  off.
+
+Details, metric definitions and alert thresholds:
+[tools/swarm-dash/README.md](tools/swarm-dash/README.md).
 
 ## When not to use a swarm
 

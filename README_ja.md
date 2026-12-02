@@ -125,6 +125,7 @@ flowchart TB
 tools/
   new_project.sh                   テンプレートから GitHub のリポジトリを作り、スキルを入れ、backlog を issue にする
   seed_issues.py                   backlog.md を「Blocked by:」付きの issue #1..#N として登録する
+  swarm-dash/                      手元で動くダッシュボード：健全さ、仕事の流れ、マージの列、掲示板、費用、品質
 examples/
   01-hello-swarm/                  issue 5 件、約 5 分、Python の標準ライブラリだけ
   02-live-ai-concierge/            本番の例：仕様、UI のスクリーンショット 12 枚、雛形、92 件の backlog
@@ -157,6 +158,27 @@ cd hello-swarm && agy
 - [ ] 試し方と journey の一覧を書いた `.agents/swarm/sweep.md` がある
 - [ ] LLM やライブ API を呼ぶなら、`sweep.md` に本物のサービスでの確かめがあり、`make verify-live` がある
 - [ ] 途中で資格情報が切れない。12〜30 体のエージェントに足りるモデルの quota がある
+- [ ] `swarm-dash` を動かしている（`python3 tools/swarm-dash/swarm_dash.py serve`）。実行の記録が残っていく
+
+## swarm を見守る
+
+Swarm UI では掲示板と、誰が誰を待っているかが見えます。`tools/swarm-dash` は、そこで見えないものを足します。swarm が健全か、仕事が流れているか、いくらかかっているか、です。長い実行の前に、プロジェクトの作業コピーで起動してください。
+
+```bash
+python3 /path/to/agy-swarm-playbook/tools/swarm-dash/swarm_dash.py serve
+# http://127.0.0.1:8790/ を開く（先に試すなら serve --demo）
+```
+
+![swarm-dash の Overview タブ（合成したデモデータ）](docs/images/swarm-dash.png)
+
+画面には次のものが出ます。この手引きのルールに沿った警告付きの健全さの帯（放置された確保、承認されたのに誰もマージしないブランチ、手の空いたワーカー、止まったマージの列、quota エラー、黙ったまとめ役、壊れたままの main）。メンバーごとに 1 行のタイムライン。チームを六角形で並べた図。同時に動くエージェント数と完了した issue の推移。マージの列（試行、コンフリクト、ロック待ちと保持の時間）。掲示板。費用の見積もり。品質（再オープン、sweep が見つけた問題、UX の点数を渡せばその推移）。ベンチマークの 6 つの課題をこの実行で採点した表。再生バーで実行をさかのぼれます。`report` は 1 回の実行を 1 つの HTML ファイルに書き出し、`compare` は複数の実行を同じグラフに並べます。
+
+- **データの出どころ：** agy の手元のファイル（swarm の掲示板、メンバー、トランスクリプト、トークン数）、`gh` で取る GitHub の issue とイベント、`main` の `git log`、そして `land.sh`、`claim.sh`、`ux_sweep.py` が書くイベントログです。agy は古い会話を消すので、読みながら保存していきます。
+- **プライバシー：** すべて手元のマシンに残ります。サーバーは 127.0.0.1 だけで待ち受けます。トランスクリプトからは件数だけを取り出します。`--no-board-text` で掲示板の本文を隠せます。
+- **費用は見積もり：** トークン数に `tools/swarm-dash/prices.json` の単価を掛けたもので、単価は編集できます。画面にも見積もりと表示します。
+- **イベントログ：** スクリプトは、確保、マージの各段階、sweep のたびに `~/.cache/agy-swarm/<リポジトリのキー>/events.jsonl` に JSON を 1 行足します。初期設定で有効で、スクリプトの出力は変わりません。`export SWARM_EVENTS=/dev/null` で止められます。
+
+詳しい使い方、指標の定義、警告のしきい値は [tools/swarm-dash/README.md](tools/swarm-dash/README.md) にあります（英語）。
 
 ## swarm を使わないほうがよい場面
 
