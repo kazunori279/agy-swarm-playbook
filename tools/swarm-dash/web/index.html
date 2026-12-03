@@ -342,7 +342,9 @@ function renderStrip() {
     ["Last landing", v.last_landing_age_s == null ? "–" : dur(v.last_landing_age_s) + "<small>ago</small>"],
     ["Merge lock", past ? "–" : lock],
     ["429s, 10 min", num(v.quota_10m)],
-    ["Cost", v.usd == null ? "–" : `${usd(v.usd)}<small>${past ? "" : usd(v.usd_per_hour) + "/h"}</small>`, "estimate"],
+    v.usd != null || v.tokens == null
+      ? ["Cost", v.usd == null ? "–" : `${usd(v.usd)}<small>${past ? "" : usd(v.usd_per_hour) + "/h"}</small>`, "estimate"]
+      : ["Tokens", tok(v.tokens)],
   ];
   let html = cells.map(([k, val, est]) => `<div class="stat"><div class="k">${k}${est ? ' <span class="est">est.</span>' : ""}</div><div class="v">${val}</div></div>`).join("");
   const red = past ? (v.alerts_red ?? 0) : h.alerts_red, amber = past ? (v.alerts_amber ?? 0) : h.alerts_amber;
@@ -708,6 +710,16 @@ function secCost() {
   const rc = { coordinator: C.coord, worker: "#9b7fd4", reviewer: C.teal, sweep: "#8a8a8f", other: "#666" };
   const priced = !c.unpriced_models.length;
   const models = Object.entries(c.by_model);
+  const total = (c.tokens.input || 0) + (c.tokens.cache_read || 0) + (c.tokens.output || 0) + (c.tokens.thinking || 0);
+  if (!c.priced) {
+    const hours = Math.max((S.meta.now - S.meta.start) / 3600, 1 / 60);
+    return `${card("Tokens", `prices.json has no prices, so this shows token counts only; add your models' prices to see an estimated cost. Tokens from ${c.source === "db" ? "the conversation DBs" : c.source === "transcript" ? "transcript steps (no thinking tokens)" : "the conversation DBs where they decode, else transcript steps"}.${c.note ? " " + esc(c.note) : ""}`,
+      `<div class="kpis"><div class="kpi"><div class="v">${tok(total)}</div><div class="k">total</div></div><div class="kpi"><div class="v">${tok(Math.round(total / hours))}</div><div class="k">per hour</div></div><div class="kpi"><div class="v">${S.flow.closed ? tok(Math.round(total / S.flow.closed)) : "–"}</div><div class="k">per closed issue</div></div><div class="kpi"><div class="v">${pct(c.coordinator_share)}</div><div class="k">coordinator share (tokens)</div></div></div>`)}
+  <div class="grid2">
+    ${card("By role", "Coordinator, issue workers, reviewers and sweep agents.", hbars(roles.map(([k, v]) => [`${k} (${v.conversations})`, v.tokens, rc[k]]), { fmt: tok }))}
+    ${card("By model", "", `<table><tr><th>Model</th><th class="num">Calls</th><th class="num">Input</th><th class="num">Cache read</th><th class="num">Output</th><th class="num">Thinking</th></tr>${models.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${num(v.calls)}</td><td class="num">${tok(v.input)}</td><td class="num">${tok(v.cache_read)}</td><td class="num">${tok(v.output)}</td><td class="num">${tok(v.thinking)}</td></tr>`).join("")}</table>`)}
+  </div>`;
+  }
   return `${card(`Cost <span class="est">estimate</span>`, `Estimated from token counts and prices.json${c.prices_as_of ? ` (${esc(c.prices_as_of)})` : ""}; not a bill. Tokens from ${c.source === "db" ? "the conversation DBs" : c.source === "transcript" ? "transcript steps (no thinking tokens)" : "the conversation DBs where they decode, else transcript steps"}.${c.note ? " " + esc(c.note) : ""}${c.unpriced_models.length ? ` No price for ${c.unpriced_models.map(esc).join(", ")}: add it to prices.json.` : ""}`,
     `<div class="kpis"><div class="kpi"><div class="v">≈ ${usd(c.usd)}</div><div class="k">total</div></div><div class="kpi"><div class="v">${usd(c.usd_per_hour)}</div><div class="k">per hour</div></div><div class="kpi"><div class="v">${usd(c.usd_per_closed)}</div><div class="k">per closed issue</div></div><div class="kpi"><div class="v">${pct(c.coordinator_share)}</div><div class="k">coordinator share (${c.share_basis === "usd" ? "cost" : "tokens"})</div></div><div class="kpi"><div class="v">${tok((c.tokens.input || 0) + (c.tokens.cache_read || 0) + (c.tokens.output || 0) + (c.tokens.thinking || 0))}</div><div class="k">tokens</div></div></div>`)}
   <div class="grid2">

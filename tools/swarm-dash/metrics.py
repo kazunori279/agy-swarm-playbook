@@ -840,6 +840,10 @@ def cost_section(R, prices, closed):
         if (m - m0) % 10 == 0 or m == m1:
             burn.append({"t": m * 60, "usd": round(cum, 4)})
     tok_err = (R.run.get("sources", {}).get("tokens") or {}).get("error")
+    # With no price for any model there is no estimate at all: report None, not $0.
+    priced = total_usd > 0 or (available and not unpriced and tok_total)
+    if not priced:
+        total_usd = None
     return {
         "available": available,
         "estimate": True,
@@ -851,9 +855,10 @@ def cost_section(R, prices, closed):
         if sources
         else None,
         "note": tok_err,
-        "usd": round(total_usd, 2),
-        "usd_per_hour": round(total_usd / hours, 2),
-        "usd_per_closed": round(total_usd / closed, 2) if closed else None,
+        "priced": bool(priced),
+        "usd": round(total_usd, 2) if priced else None,
+        "usd_per_hour": round(total_usd / hours, 2) if priced else None,
+        "usd_per_closed": round(total_usd / closed, 2) if priced and closed else None,
         "tokens": dict(tok_total),
         "by_model": {
             m: {k: (round(v, 2) if k == "usd" else v) for k, v in d.items()}
@@ -870,7 +875,7 @@ def cost_section(R, prices, closed):
         "coordinator_share": round(share, 4) if share is not None else None,
         "share_basis": share_basis,
         "unpriced_models": sorted(unpriced),
-        "burn": burn,
+        "burn": burn if priced else [],
         "prices_as_of": (prices or {}).get("as_of"),
     }
 
@@ -1424,6 +1429,7 @@ def state(S, wall, prices=None, cfg=None, board_text=True):
         "landing_now": merge["in_progress"],
         "quota_10m": ctx["quota_recent"],
         "usd": cost["usd"] if cost["available"] else None,
+        "tokens": sum(cost["tokens"].values()) if cost["available"] else None,
         "usd_per_hour": cost["usd_per_hour"] if cost["available"] else None,
         "alerts_red": sum(1 for a in alerts if a["level"] == "red"),
         "alerts_amber": sum(1 for a in alerts if a["level"] == "amber"),
@@ -1480,6 +1486,7 @@ def sample(st):
                 "landings_per_hour",
                 "quota_10m",
                 "usd",
+                "tokens",
                 "alerts_red",
                 "alerts_amber",
             )

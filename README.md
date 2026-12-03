@@ -208,8 +208,8 @@ It shows a health strip with alerts taken from this playbook's own rules
 (stale claims, approved branches nobody landed, idle workers, a stuck merge
 queue, quota errors, a silent coordinator, main left red), a timeline with one
 lane per member, a hive view of the team, agents at once and closed issues over
-time, the merge queue (attempts, conflicts, lock wait and hold), the board, the
-estimated cost, quality (reopens, sweep findings, and a UX score curve if you
+time, the merge queue (attempts, conflicts, lock wait and hold), the board, token
+use, quality (reopens, sweep findings, and a UX score curve if you
 feed one), and the six challenges from the benchmark rated for your run. A
 replay bar steps back through the run. `report` writes one run as a single HTML
 file and `compare` puts several runs on the same charts.
@@ -221,8 +221,9 @@ file and `compare` puts several runs on the same charts.
 - **Privacy:** everything stays on your machine. The server listens on
   127.0.0.1 only; transcripts are reduced to counts; `--no-board-text` hides
   board messages.
-- **Cost is an estimate:** token counts times the prices in
-  `tools/swarm-dash/prices.json`, which you can edit. The page labels it as such.
+- **Tokens, and cost if you add prices:** the page shows token counts. To see
+  an estimated cost, add your models' prices to `tools/swarm-dash/prices.json`
+  (empty by default); the page then labels the cost as an estimate.
 - **The event log:** the scripts append one JSON line per claim, landing step
   and sweep to `~/.cache/agy-swarm/<repo key>/events.jsonl`. It is on by default
   and never changes a script's output; `export SWARM_EVENTS=/dev/null` turns it

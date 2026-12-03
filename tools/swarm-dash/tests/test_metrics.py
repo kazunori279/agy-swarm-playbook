@@ -18,8 +18,8 @@ T0 = 1800000000
 FIXTURE = HERE / "fixtures" / "run-basic"
 PRICES = {
     "models": {
-        "gemini-4-neon": {"input": 3.0, "cache_read": 0.15, "output": 15.0},
-        "gemini-4-hydrogen": {"input": 1.5, "cache_read": 0.075, "output": 7.5},
+        "gemini-4-neon": {"input": 4.0, "cache_read": 0.4, "output": 20.0},
+        "gemini-4-hydrogen": {"input": 1.0, "cache_read": 0.1, "output": 5.0},
     }
 }
 WALL = T0 + 30 * 86400  # long after the run: it is shown as finished, at its last data
@@ -188,16 +188,21 @@ class Cost(unittest.TestCase):
         c = state()["cost"]
         self.assertTrue(c["estimate"])
         self.assertEqual(c["source"], "mixed")
-        # Worked out by hand, $ per 1M tokens: neon 3 / 0.15 / 15, hydrogen 1.5 / 0.075 / 7.5
-        # (input / cache read / output + thinking).
-        coord = (24000 * 3 + 120000 * 0.15 + (2400 + 600) * 15) / 1e6  # tokens.json, neon
-        dev1 = (68000 * 1.5 + 340000 * 0.075 + (10200 + 1000) * 7.5) / 1e6  # tokens.json, hydrogen
-        reviewer = 9 * (500 * 3 + 2000 * 0.15 + 50 * 15) / 1e6  # transcript rows, neon
-        dev2 = 32 * (1500 * 1.5 + 8000 * 0.075 + 200 * 7.5) / 1e6  # transcript rows, hydrogen
-        dev3 = 9 * (1000 * 1.5 + 4000 * 0.075 + 100 * 7.5) / 1e6
-        sweeps = 12 * (800 * 1.5 + 3000 * 0.075 + 100 * 7.5) / 1e6  # one DB failed to decode
+        # Worked out by hand from PRICES (made-up test prices, $ per 1M tokens; thinking is
+        # priced as output).
+        def usd(model, inp, cache, out):
+            p = PRICES["models"][model]
+            return (inp * p["input"] + cache * p["cache_read"] + out * p["output"]) / 1e6
+
+        N, H = "gemini-4-neon", "gemini-4-hydrogen"
+        coord = usd(N, 24000, 120000, 2400 + 600)  # tokens.json
+        dev1 = usd(H, 68000, 340000, 10200 + 1000)  # tokens.json
+        reviewer = 9 * usd(N, 500, 2000, 50)  # transcript rows
+        dev2 = 32 * usd(H, 1500, 8000, 200)  # transcript rows
+        dev3 = 9 * usd(H, 1000, 4000, 100)
+        sweeps = 12 * usd(H, 800, 3000, 100)  # one DB failed to decode
         total = coord + dev1 + reviewer + dev2 + dev3 + sweeps
-        self.assertEqual(c["usd"], round(total, 2))  # 0.56
+        self.assertEqual(c["usd"], round(total, 2))
         self.assertEqual(c["by_role"]["coordinator"]["usd"], round(coord, 2))
         self.assertEqual(c["by_role"]["reviewer"]["usd"], round(reviewer, 2))
         self.assertEqual(c["by_role"]["worker"]["usd"], round(dev1 + dev2 + dev3, 2))
@@ -205,14 +210,20 @@ class Cost(unittest.TestCase):
         self.assertEqual(c["by_role"]["sweep"]["conversations"], 2)
         self.assertEqual(c["by_model"]["gemini-4-neon-high"]["usd"], round(coord + reviewer, 2))
         self.assertEqual(c["by_model"]["gemini-4-hydrogen-high"]["usd"], round(total - coord - reviewer, 2))
-        self.assertEqual(c["coordinator_share"], round(coord / total, 4))  # 24%
+        self.assertEqual(c["coordinator_share"], round(coord / total, 4))
         self.assertEqual(c["share_basis"], "usd")
         self.assertAlmostEqual(c["usd_per_closed"], round(c["usd"] / 3, 2), places=2)
         self.assertAlmostEqual(c["burn"][-1]["usd"], c["usd"], places=1)
 
     def test_unknown_model_shows_tokens_only(self):
-        c = state(prices={})["cost"]
-        self.assertEqual(c["usd"], 0)
+        st = state(prices={})
+        c = st["cost"]
+        self.assertFalse(c["priced"])
+        self.assertIsNone(c["usd"])
+        self.assertIsNone(c["usd_per_closed"])
+        self.assertEqual(c["burn"], [])
+        self.assertIsNone(st["health"]["usd"])
+        self.assertEqual(st["health"]["tokens"], sum(c["tokens"].values()))
         self.assertEqual(c["unpriced_models"], ["gemini-4-hydrogen-high", "gemini-4-neon-high"])
         self.assertEqual(c["share_basis"], "tokens")
         self.assertGreater(c["coordinator_share"], 0)

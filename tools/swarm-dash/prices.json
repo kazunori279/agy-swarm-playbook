@@ -1,9 +1,5 @@
 {
-  "_comment": "Estimated USD per 1M tokens, used only for the dashboard's cost estimate. Edit to match your price list; a model name matches the longest key it starts with (gemini-4-neon-high uses gemini-4-neon). Thinking tokens are priced as output. Models not listed show tokens only.",
-  "as_of": "2026-11-25, Vertex AI list prices, global endpoint",
-  "models": {
-    "gemini-4-carbon": {"input": 2.0, "cache_read": 0.10, "output": 10.0},
-    "gemini-4-neon": {"input": 3.0, "cache_read": 0.15, "output": 15.0},
-    "gemini-4-hydrogen": {"input": 1.5, "cache_read": 0.075, "output": 7.5}
-  }
+  "_comment": "USD per 1M tokens for the dashboard's cost estimate. Empty by default, so the page shows token counts only. Add your models' prices from your provider's price list, e.g. \"my-model\": {\"input\": 1.0, \"cache_read\": 0.1, \"output\": 5.0}. A model name matches the longest key it starts with (my-model-high uses my-model). Thinking tokens are priced as output.",
+  "as_of": null,
+  "models": {}
 }

@@ -114,7 +114,7 @@ deploy.jsonl  {"t": 1767225600, "sha": "abc1234", "ok": true}
 | Claim to land | first claim (label event or `claim_won`) to the landing, else the close; p50 and p85 |
 | Review coverage | share of landed issues with a `[reviewed] #N approve` post |
 | Coordinator share | the coordinator's estimated cost over all (tokens when a model has no price) |
-| Cost per closed issue | estimated USD / closed issues |
+| Cost per closed issue | estimated USD / closed issues (tokens / closed issues with no prices) |
 | Reopen rate | reopened issues / issues closed during the run (counts only what someone reopened) |
 | Time to UX 80 | the first audit at which the mean of the last 3 audits, this one included, is 80 or more (needs `ux.jsonl`) |
 | Coordinator stall | a board post mentioning `@coordinator` followed by 15 minutes with no coordinator step |
@@ -143,12 +143,14 @@ the data (no event log, no GitHub, no tokens).
 
 Every threshold is a key of `--config` (see `DEFAULTS` in `health.py`).
 
-## Cost is an estimate
+## Tokens and estimated cost
 
-Cost is tokens times the prices in `prices.json`, and the page says so
-everywhere. Edit the file to match your price list. A model matches the
-longest key it starts with; thinking tokens are priced as output; a model
-with no price shows tokens only.
+`prices.json` ships empty, so the page shows token counts only. To see an
+estimated cost, add your models' prices (USD per 1M tokens) from your
+provider's price list. Cost is then tokens times those prices, and the page
+labels it as an estimate everywhere. A model matches the longest key it
+starts with; thinking tokens are priced as output; a model with no price
+shows tokens only.
 
 ## Privacy
 
