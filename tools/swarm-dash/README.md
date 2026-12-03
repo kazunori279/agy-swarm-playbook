@@ -13,6 +13,142 @@ Start `serve` before a long run and leave it running: it archives the board,
 members and token counts as it goes, because agy deletes old conversations
 (about 500 per home).
 
+## A tour of the page
+
+The screenshots below come from `serve --demo`: a synthetic three-hour run with
+19 issue workers, a reviewer and two UX sweeps.
+
+### Health strip and replay bar
+
+![The health strip and the replay bar](docs/header.png)
+
+Every tab shares this header. The strip answers "is the swarm alive and
+unblocked right now": how long it has run, workers working and waiting, workers
+the coordinator has killed, issues ready and claimed, issues closed, landings in
+the last hour and how long ago the last one was, who holds the merge lock, quota
+errors (429) in the last 10 minutes, tokens (or the estimated cost, if you add
+prices), and the number of open alerts. The tab labels count alerts, timeline
+lanes and board posts.
+
+The replay bar moves a time cursor through the run, one board post per step.
+Every tab follows the cursor, so you can watch the run again, or stop at the
+moment something went wrong. "Live" returns to now.
+
+### Overview
+
+![Overview tab](docs/overview.png)
+
+What needs attention, on one screen. Alerts tell you what to do next ("hand it
+to a fresh worker"), with the thresholds from the playbook's own rules (see
+[Alerts](#alerts)). The six challenges from the benchmark are rated for this run
+(details on the Scorecard tab). Agents running shows the parallelism you are
+paying for: blue counts agents that called the model in each minute, dashed
+counts agents that are alive. Closed issues shows the progress. Sources turns a
+source red when it fails; the rest of the page keeps working.
+
+### Timeline
+
+![Timeline tab](docs/timeline.png)
+
+One lane per member, coordinator on top, on a shared clock. A bar is colored
+in the minutes the agent called the model and dark while it is alive but
+waiting. Markers show each issue's path through the playbook: claim, `[review]`,
+approved or points to fix, `[merged]`, conflict, `[idle]`/`[retire]`, killed.
+The sweep agents lane shows when sweeps ran, and the merge lock lane shows each
+hold, in the color of the worker that held it. Look for long dark bars (workers
+waiting), many lanes with nothing claimed, and red crosses in a row (conflicts
+on the same part of the code). Click a marker to open its board post;
+"Alive at cursor" hides the members killed before the cursor.
+
+### Graph
+
+![Graph tab, replaying a moment with 12 members alive](docs/graph.png)
+
+The team at the cursor, drawn like the Swarm UI's Hive: the coordinator in the
+middle, members grouped by role or wave, each with its own color. Blue lines
+are messages sent in the 5 minutes before the cursor, gray lines are `[merged]`
+posts (a task done), and yellow dashed arrows point from a worker to the
+reviewer it is waiting on (a `[review]` with no `[reviewed]` yet). The
+screenshot replays one of the busiest moments of the demo: twelve members
+alive, many messages in flight, and four workers waiting on the one reviewer.
+A crowd of yellow arrows into one member is the sign to add another. "Mentions"
+switches to a who-talks-to-whom view of every post up to the cursor. The card
+below shows the post at the cursor.
+
+### Flow
+
+![Flow tab](docs/flow.png)
+
+Whether work is moving. Agents running repeats the parallelism chart with agent
+hours and closed issues per agent hour. Closed issues splits the total into seed
+issues, issues the sweeps found (`ux-found`), regressions and owner requests.
+Work in progress shows claimed and in-review issues stacked on closed ones: when
+the claimed band grows while the closed line stays flat, issues wait longer.
+Claim to land is the time from the first claim to the landing, as p50, p85 and a
+histogram, with the share of landings a reviewer approved. Issues draws one bar
+per claimed issue, from the claim to the landing, in the worker's color; the
+lighter part is review. An open claim runs to now, outlined in amber after 45
+minutes and in red after 90.
+
+### Merge queue
+
+![Merge queue tab](docs/merge.png)
+
+How `land.sh` is doing, from the event log. The top row counts landing
+attempts, landings, conflicts (and their share of attempts), failed checks, lock
+timeouts, failed re-checks on `main` (main left red), lost claim races and
+deploys (from the optional feed). Below: landings per hour, one tick per event
+on a shared clock, and histograms of the lock wait (asking for the lock to
+getting it) and the lock hold (`LOCK_IN` to `LOCK_OUT`). Holds should stay
+short, since only the quick check runs inside the lock. Landing now lists
+workers that started `land.sh` and have not landed yet.
+
+### Board
+
+![Board tab](docs/board.png)
+
+The swarm board, read through the playbook's signals. Posts counts them by
+signal tag (`[review]`, `[reviewed]`, `[merged]`, `[idle]`, briefs) or by agent.
+Review queue lists `[review]` posts that have no `[reviewed]` yet, oldest first;
+a long queue means the reviewer is the bottleneck. Messages shows the posts up to
+the cursor, newest first, with a filter by agent, tag or text.
+`--no-board-text` hides the message bodies and keeps the counts.
+
+### Cost
+
+![Cost tab with no prices set](docs/cost.png)
+
+Token use: total, per hour, per closed issue, and the coordinator's share (the
+playbook keeps the coordinator small, so a high share is a warning), then by role
+and by model, with cache reads and thinking tokens separate. `prices.json` ships
+empty, so this is what you see by default. Add your models' prices to see an
+estimated cost and a cumulative cost chart instead (see
+[Tokens and estimated cost](#tokens-and-estimated-cost)).
+
+### Quality
+
+![Quality tab](docs/quality.png)
+
+What the swarm's work is worth. The top row counts reopened issues (a stand-in
+for missed defects: it counts only what someone reopened), regressions filed,
+UX issues the sweeps filed and how many are fixed, and sweeps run and skipped.
+With a `ux.jsonl` feed it also shows the mean of the last 3 audits and the time
+to UX 80, and the UX score chart plots each audit, their rolling mean, and the
+moment it reached 80. Per sweep counts the issues each sweep filed (by their
+`Found by:` tag) and how many are closed. Sweep events lists when sweeps started,
+were skipped, or filed issues.
+
+### Scorecard
+
+![Scorecard tab](docs/scorecard.png)
+
+The six challenges from the benchmark (the problems a long-running swarm has
+to solve), rated for this run. Each row prints its rule, the measured value and the verdict (solved,
+partly solved, not solved). A row says "unknown" when the run lacks the data,
+for example no event log or no GitHub access. If the run has coordinator
+stalls, a table below lists each `@coordinator` post that waited 15 minutes or
+more.
+
 ## Commands
 
 | Command | What it does |
