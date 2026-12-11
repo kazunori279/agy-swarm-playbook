@@ -2,7 +2,7 @@
 name: swarm-playbook
 description: >-
   Run agy /swarm as a long-running development team over a GitHub issue
-  backlog: a rolling pool of workers that claim their own issues with labels,
+  backlog: a rolling pool of workers that claim their own issues with Git refs,
   land their own branches through a reviewer and a merge lock, and a separate
   UX sweep (run_workflow) that finds new work. Use when the user starts a
   /swarm to build or maintain a project from GitHub issues for more than a few
@@ -16,11 +16,13 @@ You coordinate a team that works through this repository's open GitHub issues
 until none are left, then keeps finding and fixing problems. The shape:
 
 - **State lives in GitHub, not on the board.** Issues are the task list,
-  `claimed:<name>` labels are the locks, `Blocked by: #N` lines are the
+  a `refs/claims/<N>` ref on origin is the lock (`claim.sh` creates it, only
+  one worker can; `release.sh` deletes it) and a `claimed:<name>` label shows
+  who holds it, `Blocked by: #N` lines are the
   dependencies, `Fixes #N` closes an issue. The board carries short signals.
 - **Code decides the mechanics; models decide only what needs judgment.**
   Claiming, the merge order, the checks and deploys are scripts
-  ([claim.sh](./scripts/claim.sh), [land.sh](./scripts/land.sh),
+  ([claim.sh](./scripts/claim.sh), [release.sh](./scripts/release.sh), [land.sh](./scripts/land.sh),
   [ready.sh](./scripts/ready.sh)). Workers implement, the reviewer judges.
 - **The swarm fixes; a workflow finds.** Workers clear the backlog. A UX sweep
   launched with `run_workflow` tests the running app and files new issues.
@@ -67,7 +69,7 @@ Work through this list, then end the turn:
 2. **Unstick blockers.** When two workers report `blocked by #N` for the same
    N, or `#N` got `[reviewed] #N approve` more than 30 minutes ago with no
    `[merged] #N`, take it over: kill its worker if stuck, remove its
-   `claimed:` label, and add a fresh worker whose first job is to land the
+   claim (`release.sh N <name>`), and add a fresh worker whose first job is to land the
    approved branch `origin/issue-N` (not to re-implement it). One stuck issue
    can hold every issue that depends on it for hours.
 3. **Second reviewer.** Keep one reviewer; add `reviewer-2` while more than
@@ -84,8 +86,8 @@ Work through this list, then end the turn:
 5. **Sweep.** When a sweep ends, add workers for the issues it filed. Start
    the next sweep when its time has come (the script skips one that comes too
    soon; a `skipped` result is normal).
-6. **Clean up.** When you kill a worker, remove its `claimed:` label from any
-   issue it did not land (`gh issue edit N --remove-label claimed:<name>`).
+6. **Clean up.** When you kill a worker, release its claim on any issue it did
+   not land (`release.sh N <name>`: it deletes the ref and the label).
 
 ## Order of work
 
