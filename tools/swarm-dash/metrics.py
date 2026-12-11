@@ -420,7 +420,7 @@ def ready_now(R):
     n = 0
     for i in R.issues.values():
         if i.get("state") != "open" or any(
-            l.startswith("claimed:") for l in i.get("labels") or []
+            l.startswith("claimed:") or l == "spec-gap" for l in i.get("labels") or []
         ):
             continue
         if set(i.get("blocked_by") or []) - closed:

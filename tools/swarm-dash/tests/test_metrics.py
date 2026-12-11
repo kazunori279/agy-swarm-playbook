@@ -96,6 +96,12 @@ class Issues(unittest.TestCase):
         self.assertEqual(h["claimed"], 1)
         self.assertEqual(h["open"], 4)
 
+    def test_spec_gap_issues_are_not_ready(self):
+        S = copy.deepcopy(store.load(FIXTURE))
+        six = next(i for i in S["issues"] if i["number"] == 6)
+        six["labels"] = list(six.get("labels") or []) + ["spec-gap"]
+        self.assertEqual(state(S)["health"]["ready"], 1)  # #4 only: #6 waits on the owner
+
     def test_gantt_and_claim_to_land(self):
         f = state()["flow"]
         rows = {r["issue"]: r for r in f["gantt"]}

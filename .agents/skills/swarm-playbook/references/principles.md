@@ -93,6 +93,25 @@ and two picked one that does, so the route map looked broken in three apps
 for reasons unrelated to the harness. If a choice matters for quality, the
 spec makes it.
 
+## Check the spec in Lean before the swarm reads it
+
+Writing decisions into the spec only helps if someone notices the decision is
+missing. A natural-language spec reads as complete to the person who wrote it,
+and a swarm of workers reads it twenty different ways. Formalizing it in Lean
+turns "is this decided?" into a question a machine answers: a state that maps
+to two statuses, two numbers for one limit, or an ordering with ties is a
+theorem that will not prove. On this repository's own spec and playbook, one
+check found 20 such gaps in 22 minutes, among them a status pill with no
+precedence when the mic is on and a tool runs, and `claim.sh` letting a later
+`dev-10` win an issue `dev-9` already held.
+
+The agent that writes the model does not judge it. `lean_gate.sh` does: the
+model must build, use no `sorry`, `axiom` or `native_decide`, depend only on
+Lean's standard axioms (`#print axioms`), and leave the spec files untouched.
+The gaps go to the owner as `spec-gap` issues that workers skip, because
+the answer is a change to the spec, not code. The owner reviews what the
+theorems state; Lean's kernel has already checked the proofs.
+
 ## Rules from incidents go into AGENTS.md
 
 Every agent reads AGENTS.md on every task. When the same failure shows up

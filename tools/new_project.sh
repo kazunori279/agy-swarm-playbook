@@ -13,6 +13,7 @@ cp -r "$tmpl" "$dir"
 mkdir -p "$dir/.agents/skills" "$dir/.agents/swarm"
 cp -r "$here/.agents/skills/swarm-playbook" "$dir/.agents/skills/"
 [[ -f $dir/.agents/swarm/sweep.md ]] || cp "$here/.agents/skills/swarm-playbook/templates/sweep.md" "$dir/.agents/swarm/sweep.md"
+[[ -f $dir/.agents/swarm/spec_check.md ]] || cp "$here/.agents/skills/swarm-playbook/templates/spec_check.md" "$dir/.agents/swarm/spec_check.md"
 printf '.agents/swarm/.sweep_last\n__pycache__/\n*.egg-info/\n.venv/\n' >> "$dir/.gitignore"
 
 cd "$dir"
