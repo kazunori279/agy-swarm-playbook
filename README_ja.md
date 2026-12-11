@@ -123,13 +123,14 @@ flowchart TB
   scripts/land.sh                  リベース、確かめ、ロック、すばやい確かめ、push、確かめ直し
   scripts/ux_sweep.py              探す役：上限を組み込んだ run_workflow のスクリプト
   scripts/spec_check.py            仕様チェック：仕様を Lean のモデルに書く run_workflow のスクリプト
-  scripts/lean_gate.sh             Lean のモデルの合否を決める（ビルド、sorry/axiom なし、#print axioms）
+  scripts/lean_gate.sh             Lean のモデルの合否を決める（ビルド、sorry/axiom なし、公理の監査、カーネルでの再検査）
   scripts/spec_publish.py          モデルのプルリクエストを作り、spec-gap の issue を登録する
   templates/                       自分のプロジェクトを始めるための AGENTS.md、sweep.md、spec_check.md
 tools/
   new_project.sh                   テンプレートから GitHub のリポジトリを作り、スキルを入れ、backlog を issue にする
   seed_issues.py                   backlog.md を「Blocked by:」付きの issue #1..#N として登録する
   swarm-dash/                      手元で動くダッシュボード：健全さ、仕事の流れ、マージの列、掲示板、費用、品質
+tests/test_lean_gate.py            証明なしで lean_gate.sh を通す既知の方法がすべて落ちることを確かめる
 examples/
   01-hello-swarm/                  issue 5 件、約 5 分、Python の標準ライブラリだけ
   02-live-ai-concierge/            本番の例：仕様、UI のスクリーンショット 12 枚、雛形、92 件の backlog

@@ -12,8 +12,8 @@
 # support is a gap, written to spec/lean/GAPS.md, never weakened into something provable.
 #
 # The agent does not decide whether its model passes: lean_gate.sh does (lake build, no sorry,
-# admit, axiom or native_decide, #print axioms on every theorem, and no file outside spec/lean
-# changed). A failing gate goes back to the agent with the gate's output, up to `rounds` times.
+# admit, axiom, native_decide or metaprogramming, only Lean's standard axioms in every
+# declaration, a second kernel check, and no file outside spec/lean changed). A failing gate goes back to the agent with the gate's output, up to `rounds` times.
 #
 # A passing model is committed on a branch `spec-check-<time>`, and the result names it; the
 # working copy is removed. Publishing (a pull request for the owner to review the theorem statements, and one
@@ -93,7 +93,7 @@ What to write, all under {DIR}/:
 - Theorems for what a well-defined spec must satisfy: every state has exactly one meaning (for example one status, one owner, one next action), two rules never require opposite things, names and numbers repeated in different places agree, orderings are total, limits are consistent with each other. Prove them; use `decide` on small finite models where it fits.
 - GAPS.md: one entry per gap or contradiction, each with: a heading `### <short title>`, the requirement id or section, the exact quoted sentence(s), what the spec does not decide or where two rules disagree (with a concrete case), the Lean definition or theorem that shows it, and a one-line suggested wording. A theorem you cannot prove because the spec does not support it goes here, and in Lean only in a corrected form with the missing assumption as an explicit hypothesis. End GAPS.md with what you left out of scope and why.
 
-Rules: change no file outside {DIR} (the gate checks). No sorry, admit, axiom, native_decide, implemented_by or extern. Commit your work on {BRANCH} when `bash {GATE} {DIR} {BASE}` passes; the gate, not you, decides whether the model is acceptable. Do not push.{retry}
+Rules: change no file outside {DIR} (the gate checks). No sorry, admit, axiom, native_decide, implemented_by or extern. No metaprogramming: import only Init, Std and your own modules (no `import Lean`, `run_cmd`, `elab`, `#eval` or `set_option debug.*`). lakefile.toml holds only the package name, defaultTargets and [[lean_lib]] name/roots/globs: no options, dependencies or lakefile.lean. Commit your work on {BRANCH} when `bash {GATE} {DIR} {BASE}` passes; the gate, not you, decides whether the model is acceptable. Do not push.{retry}
 
 Call `finish` with {{"gaps": [<GAPS.md headings>], "theorems": <count>, "summary": "<one line>"}} before about {SECONDS // 60} minutes are up."""
 

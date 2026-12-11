@@ -106,8 +106,11 @@ precedence when the mic is on and a tool runs, and `claim.sh` letting a later
 `dev-10` win an issue `dev-9` already held.
 
 The agent that writes the model does not judge it. `lean_gate.sh` does: the
-model must build, use no `sorry`, `axiom` or `native_decide`, depend only on
-Lean's standard axioms (`#print axioms`), and leave the spec files untouched.
+model must build, use no `sorry`, `axiom`, `native_decide` or
+metaprogramming, depend only on Lean's standard axioms (every declaration in
+the built modules, not just the theorems it can find in the source), pass a
+second kernel check, and leave the spec files untouched. No gate can tell
+whether a theorem states the right thing.
 The gaps go to the owner as `spec-gap` issues that workers skip, because
 the answer is a change to the spec, not code. The owner reviews what the
 theorems state; Lean's kernel has already checked the proofs.
