@@ -55,7 +55,8 @@ body = (
     f"{len(found)} gaps.\n\n"
     "Review the theorem statements and the definitions' comments: they are what the model claims "
     "the spec says. The proofs need no review; `lean_gate.sh` checked that they build, use no "
-    "sorry, axiom or native_decide, and depend only on Lean's standard axioms.\n\n"
+    "sorry, axiom or native_decide, depend only on Lean's standard axioms, and pass a second "
+    "kernel check.\n\n"
     f"Gaps (filed as `spec-gap` issues): see `{model}/GAPS.md`.\n"
 )
 pr = run("gh", "pr", "create", "--head", branch, "--title",

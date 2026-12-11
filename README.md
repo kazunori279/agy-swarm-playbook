@@ -138,13 +138,14 @@ flowchart TB
   scripts/land.sh                  rebase, check, lock, quick check, push, re-check
   scripts/ux_sweep.py              the finder: a run_workflow script with built-in limits
   scripts/spec_check.py            the spec check: a run_workflow script that writes the spec as a Lean model
-  scripts/lean_gate.sh             decides whether a Lean model passes (build, no sorry/axiom, #print axioms)
+  scripts/lean_gate.sh             decides whether a Lean model passes (build, no sorry/axiom, axiom audit, kernel re-check)
   scripts/spec_publish.py          opens the model's pull request and files spec-gap issues
   templates/                       AGENTS.md, sweep.md and spec_check.md to start a project of your own
 tools/
   new_project.sh                   create a GitHub repo from a template, install the skill, file the backlog
   seed_issues.py                   file a backlog.md as issues #1..#N with "Blocked by:" lines
   swarm-dash/                      a local dashboard: health, flow, merge queue, board, cost, quality
+tests/test_lean_gate.py            lean_gate.sh against the known ways to pass it without a proof
 examples/
   01-hello-swarm/                  5 issues, about 5 minutes, Python standard library only
   02-live-ai-concierge/            the real one: spec, 12 UI screenshots, scaffold, 92-issue backlog
