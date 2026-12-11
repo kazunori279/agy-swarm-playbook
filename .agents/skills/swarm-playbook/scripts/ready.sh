@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # ready.sh: list the issues a worker may start now, best first.
-# An issue is ready when it is open, has no claimed:* label, and every issue named in its
-# "Blocked by:" line is closed. Order: owner-request, regression, then P0, P1, P2
+# An issue is ready when it is open, has no claimed:* or spec-gap label, and every issue named
+# in its "Blocked by:" line is closed. A spec-gap issue is a question for the owner about what the
+# spec means (spec_check.py files them), so no worker takes it. Order: owner-request, regression, then P0, P1, P2
 # (ux-found P2 after backlog P2), then issue number.
 # Usage: ready.sh [--count]
 set -euo pipefail
@@ -21,7 +22,7 @@ def rank(i):
 ready = []
 for i in issues:
     names = {l["name"] for l in i["labels"]}
-    if any(n.startswith("claimed:") for n in names):
+    if "spec-gap" in names or any(n.startswith("claimed:") for n in names):
         continue
     m = re.search(r"^Blocked by:(.*)$", i["body"] or "", re.M)
     blockers = {int(n) for n in re.findall(r"#(\d+)", m.group(1))} if m else set()

@@ -44,7 +44,7 @@ SECONDS = int(float(args.get("minutes", 25)) * 60)
 GAP_S = float(args.get("gap_minutes", 80)) * 60
 EMPTY_GAP_S = float(args.get("empty_gap_minutes", 30)) * 60
 PER_HOUR = int(args.get("per_hour", 15))
-FOUND = {"owner-request", "ux-found", "regression"}
+FOUND = {"owner-request", "ux-found", "regression", "spec-gap"}
 RESULT = {
     "type": "object",
     "properties": {
@@ -129,7 +129,7 @@ def queue():
     for i in issues:
         names = {x["name"] for x in i["labels"]}
         seeds += not (names & FOUND)
-        if any(n.startswith("claimed:") for n in names):
+        if "spec-gap" in names or any(n.startswith("claimed:") for n in names):
             continue
         line = next(
             (

@@ -63,7 +63,7 @@ Three moves do most of the work:
    time-boxed UX sweep (`run_workflow`) tests the running app and files what
    it finds as new issues, so the team never runs out of work.
 
-## The ten practices
+## The eleven practices
 
 | # | Practice | What goes wrong without it |
 |---|---|---|
@@ -77,6 +77,7 @@ Three moves do most of the work:
 | 8 | **Write decisions into the spec, incidents into AGENTS.md** | Workers choose differently where the spec is silent; the same bug returns |
 | 9 | **Judge with fresh eyes** (screenshots, another agent) | "Map present" reported for 10 hours while every reviewer saw blank maps |
 | 10 | **Give agents their own environment** | Agents delete people's data and fight over connections |
+| 11 | **Check the spec in Lean before building on it** | Workers fill gaps in the spec by guessing, each differently; contradictions surface as bugs hours later |
 
 The reasoning and the numbers behind each one are in
 [`principles.md`](.agents/skills/swarm-playbook/references/principles.md).
@@ -136,7 +137,10 @@ flowchart TB
   scripts/claim.sh                 claim an issue with a label; exactly one of two racers wins
   scripts/land.sh                  rebase, check, lock, quick check, push, re-check
   scripts/ux_sweep.py              the finder: a run_workflow script with built-in limits
-  templates/                       AGENTS.md and sweep.md to start a project of your own
+  scripts/spec_check.py            the spec check: a run_workflow script that writes the spec as a Lean model
+  scripts/lean_gate.sh             decides whether a Lean model passes (build, no sorry/axiom, #print axioms)
+  scripts/spec_publish.py          opens the model's pull request and files spec-gap issues
+  templates/                       AGENTS.md, sweep.md and spec_check.md to start a project of your own
 tools/
   new_project.sh                   create a GitHub repo from a template, install the skill, file the backlog
   seed_issues.py                   file a backlog.md as issues #1..#N with "Blocked by:" lines

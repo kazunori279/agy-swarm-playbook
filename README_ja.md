@@ -49,7 +49,7 @@ flowchart LR
 2. **決まった処理はコード、判断だけモデル。** 担当の確保、マージの順番、確かめ、デプロイはスクリプトにします。ワーカーは実装し、レビュー担当 1 人が差分を判断します。
 3. **swarm が直し、workflow が探す。** ワーカーは backlog を片付けます。時間を区切った UX の sweep（`run_workflow`）が、動いているアプリを試して見つけた問題を新しい issue にするので、チームの仕事が尽きません。
 
-## 10 の原則
+## 11 の原則
 
 | # | 原則 | ないと何が起きるか |
 |---|---|---|
@@ -63,6 +63,7 @@ flowchart LR
 | 8 | **決めごとは仕様に、事故の教訓は AGENTS.md に書く** | 仕様が決めていないところでワーカーの選択がばらつく。同じ不具合が戻ってくる |
 | 9 | **新しい目で判定する**（スクリーンショット、別のエージェント） | 「地図あり」と 10 時間報告し続ける一方で、レビューは空白の地図を見ていた |
 | 10 | **エージェント用の環境を分ける** | エージェントが人のデータを消したり、接続を奪い合ったりする |
+| 11 | **作る前に仕様を Lean で確かめる** | 仕様の穴をワーカーがそれぞれ推測で埋める。矛盾が何時間も後に不具合として出てくる |
 
 理由と数字は [`principles.md`](.agents/skills/swarm-playbook/references/principles.md) にあります（英語）。
 
@@ -121,7 +122,10 @@ flowchart TB
   scripts/claim.sh                 ラベルで issue を確保する。同時に取りに来ても 1 人だけが勝つ
   scripts/land.sh                  リベース、確かめ、ロック、すばやい確かめ、push、確かめ直し
   scripts/ux_sweep.py              探す役：上限を組み込んだ run_workflow のスクリプト
-  templates/                       自分のプロジェクトを始めるための AGENTS.md と sweep.md
+  scripts/spec_check.py            仕様チェック：仕様を Lean のモデルに書く run_workflow のスクリプト
+  scripts/lean_gate.sh             Lean のモデルの合否を決める（ビルド、sorry/axiom なし、#print axioms）
+  scripts/spec_publish.py          モデルのプルリクエストを作り、spec-gap の issue を登録する
+  templates/                       自分のプロジェクトを始めるための AGENTS.md、sweep.md、spec_check.md
 tools/
   new_project.sh                   テンプレートから GitHub のリポジトリを作り、スキルを入れ、backlog を issue にする
   seed_issues.py                   backlog.md を「Blocked by:」付きの issue #1..#N として登録する

@@ -24,6 +24,10 @@ until none are left, then keeps finding and fixing problems. The shape:
   [ready.sh](./scripts/ready.sh)). Workers implement, the reviewer judges.
 - **The swarm fixes; a workflow finds.** Workers clear the backlog. A UX sweep
   launched with `run_workflow` tests the running app and files new issues.
+- **Check the spec before building on it.** A spec check (`run_workflow`)
+  writes the spec as a Lean model and files what the spec does not decide as
+  `spec-gap` issues for the owner. Workers never take those: a gap is a
+  question about what the spec means, not a task to guess at.
 - **You do not do the work.** Brief, add and kill workers, end the turn. The
   board and the end of a sweep wake you.
 
@@ -42,9 +46,13 @@ until none are left, then keeps finding and fixing problems. The shape:
    first issue for it before you add it (`claim.sh N dev-<k>`) and put the
    number in the brief; otherwise a busy worker's `ready.sh` can take the
    issue first and the new worker starts with nothing to do.
-5. If the project has a running app and a `journeys` list, launch the first
+5. If the project has `.agents/swarm/spec_check.md`, launch a spec check:
+   `run_workflow(ScriptPath="<repo>/.agents/skills/swarm-playbook/scripts/spec_check.py", Description="Spec check", Args={})`.
+   Workers can start on issues the check is unlikely to touch; the check takes
+   tens of minutes and does not hold them back.
+6. If the project has a running app and a `journeys` list, launch the first
    sweep: `run_workflow(ScriptPath="<repo>/.agents/skills/swarm-playbook/scripts/ux_sweep.py", Description="UX sweep", Args={})`.
-6. End the turn.
+7. End the turn.
 
 ## Every time you wake up
 
@@ -64,15 +72,25 @@ Work through this list, then end the turn:
    can hold every issue that depends on it for hours.
 3. **Second reviewer.** Keep one reviewer; add `reviewer-2` while more than
    10 issue workers are busy.
-4. **Sweep.** When a sweep ends, add workers for the issues it filed. Start
+4. **Spec check.** When a spec check ends with `"passed": true`, run
+   `python3 <repo>/.agents/skills/swarm-playbook/scripts/spec_publish.py '<its output>'`:
+   it opens a pull request with the Lean model and files one `spec-gap` issue
+   per gap. Tell the user on the board, naming the PR and the issues; do not
+   merge the PR yourself (the owner reviews what the theorems claim). When it
+   ends with `"passed": false`, post its `gate` output to the user. Launch a
+   new spec check when the spec changes on main (a commit touching the files in
+   `spec_check.md`) or when an `owner-request` issue changes what the spec
+   asks for.
+5. **Sweep.** When a sweep ends, add workers for the issues it filed. Start
    the next sweep when its time has come (the script skips one that comes too
    soon; a `skipped` result is normal).
-5. **Clean up.** When you kill a worker, remove its `claimed:` label from any
+6. **Clean up.** When you kill a worker, remove its `claimed:` label from any
    issue it did not land (`gh issue edit N --remove-label claimed:<name>`).
 
 ## Order of work
 
-Owner requests (`owner-request`) first, then `regression`, then the backlog by
+`spec-gap` issues are never worked on: they wait for the owner. Owner
+requests (`owner-request`) first, then `regression`, then the backlog by
 priority label (`P0`, `P1`, `P2`) respecting `Blocked by:`. `ux-found` issues
 rank with the backlog of the same priority (P1 with P1); P2 `ux-found` comes
 after the P2 backlog. A missing spec feature comes before polishing one that
