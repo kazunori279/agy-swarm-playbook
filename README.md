@@ -92,7 +92,7 @@ sequenceDiagram
   participant R as reviewer
   participant L as merge lock
   participant M as main
-  W->>GH: ready.sh, then claim.sh 12 dev-3 (label claimed:dev-3)
+  W->>GH: ready.sh, then claim.sh 12 dev-3 (ref refs/claims/12, label claimed:dev-3)
   W->>W: git switch -c issue-12 origin/main, implement, test
   W->>GH: push branch issue-12
   W->>R: @reviewer [review] #35;12 issue-12
@@ -134,7 +134,8 @@ flowchart TB
   references/briefs.md             worker and reviewer briefs to paste
   references/principles.md         why each rule exists, with the benchmark numbers
   scripts/ready.sh                 list ready issues, best first
-  scripts/claim.sh                 claim an issue with a label; exactly one of two racers wins
+  scripts/claim.sh                 claim an issue by creating refs/claims/N; exactly one racer wins
+  scripts/release.sh               release a claim (only the holder's ref is deleted)
   scripts/land.sh                  rebase, check, lock, quick check, push, re-check
   scripts/ux_sweep.py              the finder: a run_workflow script with built-in limits
   scripts/spec_check.py            the spec check: a run_workflow script that writes the spec as a Lean model

@@ -11,7 +11,7 @@ differ, but the failure modes are general.
 The swarm board (`board.jsonl`) is an append-only conversation: it has no
 fields for priority, owner, dependency or done. A coordinator that keeps the
 task list in its head loses it at the first compaction. Keeping the list in
-GitHub issues, with labels for claims and `Blocked by:` lines for
+GitHub issues, with a Git ref per claim (and a label showing it) and `Blocked by:` lines for
 dependencies, gives every agent the same truth, survives restarts, and lets
 people watch and steer through the tools they already use.
 
@@ -20,7 +20,7 @@ people watch and steer through the tools they already use.
 When the coordinator assigned every issue, workers waited on it, and a
 coordinator that went quiet stopped the whole team (one run lost 103 minutes
 this way and its score dropped and never recovered). When workers claim the
-next ready issue themselves with a label, the coordinator only fills and
+next ready issue themselves, the coordinator only fills and
 trims the pool. Merge conflicts went from 47 in 84 landings to 0 once
 workers claimed and landed their own issues.
 
@@ -103,7 +103,9 @@ to two statuses, two numbers for one limit, or an ordering with ties is a
 theorem that will not prove. On this repository's own spec and playbook, one
 check found 20 such gaps in 22 minutes, among them a status pill with no
 precedence when the mic is on and a tool runs, and `claim.sh` letting a later
-`dev-10` win an issue `dev-9` already held.
+`dev-10` win an issue `dev-9` already held. That claim decided by sorting
+label names; it now creates a ref on origin, which the Git server lets only
+one worker do, and the model proves at most one holder.
 
 The agent that writes the model does not judge it. `lean_gate.sh` does: the
 model must build, use no `sorry`, `axiom`, `native_decide` or

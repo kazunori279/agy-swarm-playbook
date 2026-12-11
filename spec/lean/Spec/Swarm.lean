@@ -6,7 +6,8 @@ namespace Spec.Swarm
 Formalizes the rules, scripts, and numeric limits in:
 - `.agents/skills/swarm-playbook/SKILL.md` ("Order of work", "Limits", "Start",
   "Every time you wake up")
-- `.agents/skills/swarm-playbook/scripts/claim.sh`, `ready.sh`, `land.sh`, and the limits in
+- `.agents/skills/swarm-playbook/scripts/claim.sh` (and the label-sort claim it replaced), `release.sh`,
+  `ready.sh`, `land.sh`, and the limits in
   `scripts/ux_sweep.py`
 - `tools/swarm-dash/health.py` `DEFAULTS`
 -/
@@ -381,7 +382,7 @@ theorem readySh_ignores_priority_within_regression_and_defaults_unlabeled_to_bac
   decide
 
 -- ============================================================================
--- 3. Claiming Protocol (scripts/claim.sh)
+-- 3. Claiming Protocol: the label-sort claim (claim.sh before the fix for #10)
 -- ============================================================================
 
 -- Lexicographic ordering on character lists, matching Python `sorted()` on strings in claim.sh.
@@ -573,7 +574,7 @@ theorem minString_le_all : ∀ (xs : List String) (m : String),
               · exact Or.inr hmz
             · exact ih z hzRest
 
--- scripts/claim.sh lines 24-39:
+-- claim.sh before #10 was fixed, lines 24-39:
 -- Each claimant adds `claimed:$name` at `tAdd`, sleeps 2s (`tRead = tAdd + sleepS`), reads the
 -- current `claimed:*` labels, wins (exits 0, keeping its label) iff `minString? == some $name`,
 -- and otherwise removes `claimed:$name` at `tRead` and exits 1.
@@ -665,6 +666,126 @@ theorem claim_sh_allows_double_winner_when_lower_sorted_arrives_late :
     strLt "dev-10" "dev-2" = true ∧
     claimAttemptWins false [] trace dev2 = true ∧
     claimAttemptWins false [] trace dev10 = true := by
+  decide
+
+-- ============================================================================
+-- 3b. Claiming Protocol: the ref claim (scripts/claim.sh, scripts/release.sh)
+-- ============================================================================
+
+-- scripts/claim.sh (after #10): a claim is the ref `refs/claims/N` on origin. Claiming pushes a
+-- commit to it with `--force-with-lease=refs/claims/N:` (create only if absent); releasing
+-- deletes it with the lease set to the claimant's own commit (delete only if it is still ours).
+-- Assumption, not proved here: the Git server applies ref updates one at a time and checks the
+-- lease atomically (GitHub rejects a second create with "reference already exists"). So every
+-- run, however the workers' steps interleave in time, is some sequence of these operations.
+inductive ClaimRefOp where
+  | claim (worker : String)
+  | release (worker : String)
+  deriving DecidableEq, Repr
+
+-- `ref` is what origin stores; `holders` are the workers whose last claim.sh call told them they
+-- hold the issue (exit 0) and who have not released it since.
+structure ClaimRefState where
+  ref : Option String
+  holders : List String
+  deriving DecidableEq, Repr
+
+def claimRefStart : ClaimRefState := { ref := none, holders := [] }
+
+-- One operation and what claim.sh reports for it (true = exit 0). A claim on a ref that already
+-- holds the claimant's own commit succeeds, so claiming again is harmless.
+def claimRefStep (s : ClaimRefState) : ClaimRefOp → ClaimRefState × Bool
+  | .claim w =>
+      match s.ref with
+      | none => ({ ref := some w, holders := w :: s.holders }, true)
+      | some h =>
+          if h = w then ({ s with holders := if w ∈ s.holders then s.holders else w :: s.holders }, true)
+          else (s, false)
+  | .release w =>
+      if s.ref = some w then ({ ref := none, holders := s.holders.erase w }, true) else (s, false)
+
+def claimRefRun (s : ClaimRefState) : List ClaimRefOp → ClaimRefState
+  | [] => s
+  | op :: ops => claimRefRun (claimRefStep s op).1 ops
+
+def claimRefResults (s : ClaimRefState) : List ClaimRefOp → List Bool
+  | [] => []
+  | op :: ops => (claimRefStep s op).2 :: claimRefResults (claimRefStep s op).1 ops
+
+def ClaimRefState.Consistent (s : ClaimRefState) : Prop :=
+  s.holders = s.ref.toList
+
+theorem claimRefStep_consistent (s : ClaimRefState) (op : ClaimRefOp) (h : s.Consistent) :
+    (claimRefStep s op).1.Consistent := by
+  unfold ClaimRefState.Consistent at *
+  cases op with
+  | claim w =>
+      cases hr : s.ref with
+      | none => simp [claimRefStep, hr] at h ⊢; simp [h]
+      | some x =>
+          rw [hr] at h
+          by_cases hx : x = w
+          · subst hx; simp [claimRefStep, hr, h]
+          · simp [claimRefStep, hr, hx, h]
+  | release w =>
+      by_cases hw : s.ref = some w
+      · rw [hw] at h; simp [claimRefStep, hw, h]
+      · simp [claimRefStep, hw, h]
+
+theorem claimRefRun_consistent : ∀ (ops : List ClaimRefOp) (s : ClaimRefState),
+    s.Consistent → (claimRefRun s ops).Consistent
+  | [], _, h => h
+  | op :: ops, s, h => claimRefRun_consistent ops _ (claimRefStep_consistent s op h)
+
+-- Safety: after any sequence of claims and releases, by any workers in any order, at most one
+-- worker believes it holds the issue.
+theorem claimRef_at_most_one_holder (ops : List ClaimRefOp) :
+    (claimRefRun claimRefStart ops).holders.length ≤ 1 := by
+  have h := claimRefRun_consistent ops claimRefStart rfl
+  unfold ClaimRefState.Consistent at h
+  rw [h]
+  cases (claimRefRun claimRefStart ops).ref <;> simp
+
+-- Not a fix that refuses everyone: a claim on an unclaimed issue always wins.
+theorem claimRef_free_claim_wins (s : ClaimRefState) (w : String) (h : s.ref = none) :
+    (claimRefStep s (.claim w)).2 = true := by
+  simp [claimRefStep, h]
+
+-- A claim on an issue someone else holds always loses and changes nothing.
+theorem claimRef_held_claim_loses (s : ClaimRefState) (h v : String)
+    (hHeld : s.ref = some h) (hOther : h ≠ v) :
+    claimRefStep s (.claim v) = (s, false) := by
+  simp [claimRefStep, hHeld, hOther]
+
+-- Only the holder can release.
+theorem claimRef_release_by_other_refused (s : ClaimRefState) (h v : String)
+    (hHeld : s.ref = some h) (hOther : h ≠ v) :
+    claimRefStep s (.release v) = (s, false) := by
+  have : s.ref ≠ some v := by rw [hHeld]; simpa using hOther
+  simp [claimRefStep, this]
+
+theorem claimRef_results_all_lose (s : ClaimRefState) (h : String) (hHeld : s.ref = some h) :
+    ∀ ws : List String, h ∉ ws → claimRefResults s (ws.map ClaimRefOp.claim) = ws.map (fun _ => false)
+  | [], _ => rfl
+  | w :: ws, hn => by
+      have hw : h ≠ w := fun e => hn (e ▸ List.mem_cons_self ..)
+      have hws : h ∉ ws := fun m => hn (List.mem_cons_of_mem _ m)
+      simp only [List.map, claimRefResults, claimRef_held_claim_loses s h w hHeld hw]
+      rw [claimRef_results_all_lose s h hHeld ws hws]
+
+-- Distinct workers claim the same unclaimed issue, in any order and at any times: exactly one
+-- wins, the one whose push the server applied first. Unlike the label-sort claim, the order of
+-- the names plays no part.
+theorem claimRef_exactly_one_winner (w : String) (ws : List String) (hNd : (w :: ws).Nodup) :
+    claimRefResults claimRefStart ((w :: ws).map ClaimRefOp.claim) = true :: ws.map (fun _ => false) := by
+  have hn : w ∉ ws := (List.nodup_cons.mp hNd).1
+  simp only [List.map, claimRefResults, claimRefStep, claimRefStart]
+  congr 1
+  exact claimRef_results_all_lose _ w rfl ws hn
+
+-- The case that broke the label-sort claim: dev-2 wins, then dev-10 (which sorts first) comes.
+theorem claimRef_late_lower_sorted_loses :
+    claimRefResults claimRefStart [.claim "dev-2", .claim "dev-10"] = [true, false] := by
   decide
 
 -- ============================================================================

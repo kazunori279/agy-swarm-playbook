@@ -77,7 +77,7 @@ sequenceDiagram
   participant R as レビュー担当
   participant L as マージのロック
   participant M as main
-  W->>GH: ready.sh、続けて claim.sh 12 dev-3（ラベル claimed:dev-3）
+  W->>GH: ready.sh、続けて claim.sh 12 dev-3（ref refs/claims/12、ラベル claimed:dev-3）
   W->>W: git switch -c issue-12 origin/main、実装、テスト
   W->>GH: ブランチ issue-12 を push
   W->>R: @reviewer [review] #35;12 issue-12
@@ -119,7 +119,8 @@ flowchart TB
   references/briefs.md             ワーカーとレビュー担当に渡す指示
   references/principles.md         各ルールの理由とベンチマークの数字
   scripts/ready.sh                 着手できる issue を優先度順に出す
-  scripts/claim.sh                 ラベルで issue を確保する。同時に取りに来ても 1 人だけが勝つ
+  scripts/claim.sh                 refs/claims/N を作って issue を確保する。何人来ても 1 人だけが勝つ
+  scripts/release.sh               確保を解放する（自分の ref だけを消す）
   scripts/land.sh                  リベース、確かめ、ロック、すばやい確かめ、push、確かめ直し
   scripts/ux_sweep.py              探す役：上限を組み込んだ run_workflow のスクリプト
   scripts/spec_check.py            仕様チェック：仕様を Lean のモデルに書く run_workflow のスクリプト

@@ -91,6 +91,7 @@ if [ $r -ne 0 ]; then
 fi
 
 git push -q origin --delete "issue-$n" 2>/dev/null || true
+git push -q origin --delete "refs/claims/$n" 2>/dev/null || true  # the claim (claim.sh) is done
 sha=$(git rev-parse --short HEAD)
 ev landed "\"sha\":\"${sha//[^0-9a-f]/}\",\"wait_s\":$wait_s"
 if ! $VERIFY; then
