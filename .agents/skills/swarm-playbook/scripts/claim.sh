@@ -5,9 +5,11 @@
 # that lets the push only create the ref. The Git server updates a ref one push at a time, so
 # exactly one claimant creates it and every other push is rejected until release.sh deletes it,
 # whatever the timing and whatever the names. Claiming again as the holder is harmless. The
-# claimed:NAME label is for people and ready.sh to see; the ref decides. The claimRef_* theorems
-# in spec/lean/Spec/Swarm.lean prove that at most one worker holds an issue and that a claim on
-# an unclaimed issue wins.
+# claimed:NAME label is for people to see; the ref decides, and ready.sh skips issues with a ref.
+# The claimRef_* theorems in spec/lean/Spec/Swarm.lean prove that at most one worker holds the
+# ref and that a claim on an unclaimed issue wins. They assume a worker stops working on N before
+# its claim is released (release.sh, or land.sh after landing); the coordinator must kill a worker
+# before releasing its claim.
 set -euo pipefail
 n=$1 name=$2
 ref=refs/claims/$n
@@ -38,8 +40,11 @@ else
   held=$(git ls-remote origin "$ref" | cut -f1)
 fi
 if [[ $held == "$commit" ]]; then
-  gh label create "claimed:$name" --color BFD4F2 --force >/dev/null
-  gh issue edit "$n" --add-label "claimed:$name" >/dev/null
+  # The label only shows the claim. If adding it fails, the claim still stands: reporting a loss
+  # here would leave the ref holding the issue for nobody.
+  { gh label create "claimed:$name" --color BFD4F2 --force >/dev/null &&
+    gh issue edit "$n" --add-label "claimed:$name" >/dev/null; } 2>/dev/null ||
+    echo "warning: claimed #$n as $name but could not add the claimed:$name label" >&2
   ev claim_won "\"claimed_for\":\"${name//[^A-Za-z0-9._\/-]/}\""
   echo "claimed #$n as $name"
 else

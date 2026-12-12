@@ -91,7 +91,8 @@ if [ $r -ne 0 ]; then
 fi
 
 git push -q origin --delete "issue-$n" 2>/dev/null || true
-git push -q origin --delete "refs/claims/$n" 2>/dev/null || true  # the claim (claim.sh) is done
+# Release this worker's claim (only if the ref still holds it; another worker's claim stays).
+[ -n "${SWARM_WORKER:-}" ] && "$(dirname "$0")/release.sh" "$n" "$SWARM_WORKER" >/dev/null 2>&1 || true
 sha=$(git rev-parse --short HEAD)
 ev landed "\"sha\":\"${sha//[^0-9a-f]/}\",\"wait_s\":$wait_s"
 if ! $VERIFY; then

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # release.sh N NAME: give up NAME's claim on issue N (see claim.sh).
 # Deletes refs/claims/N on origin only while it still holds NAME's claim, and removes the
-# claimed:NAME label. Exits 0 when the claim is gone (also when NAME held nothing), 1 when the
+# claimed:NAME label. Run it for a worker only after that worker has stopped: one still running
+# keeps working on N, and once the ref is gone another worker can claim N. Exits 0 when the claim is gone (also when NAME held nothing), 1 when the
 # ref holds another worker's claim, which stays.
 set -euo pipefail
 n=$1 name=$2

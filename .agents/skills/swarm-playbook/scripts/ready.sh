@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # ready.sh: list the issues a worker may start now, best first.
-# An issue is ready when it is open, has no claimed:* or spec-gap label, and every issue named
+# An issue is ready when it is open, has no claim (a refs/claims/N ref on origin, see claim.sh,
+# or a claimed:* label), no spec-gap label, and every issue named
 # in its "Blocked by:" line is closed. A spec-gap issue is a question for the owner about what the
 # spec means (spec_check.py files them), so no worker takes it. Order: owner-request, regression, then P0, P1, P2
 # (ux-found P2 after backlog P2), then issue number.
@@ -8,9 +9,11 @@
 set -euo pipefail
 json=$(gh issue list --state open --limit 500 --json number,title,labels,body)
 closed=$(gh issue list --state closed --limit 1000 --json number | python3 -c 'import json,sys; print(json.dumps([i["number"] for i in json.load(sys.stdin)]))')
-python3 - "$json" "$closed" "${1:-}" <<'EOF'
+claims=$(git ls-remote origin 'refs/claims/*' | sed -n 's|.*refs/claims/\([0-9]*\)$|\1|p' | tr '\n' ' ')
+python3 - "$json" "$closed" "${1:-}" "$claims" <<'EOF'
 import json, re, sys
 issues, closed, mode = json.loads(sys.argv[1]), set(json.loads(sys.argv[2])), sys.argv[3]
+claimed = {int(n) for n in sys.argv[4].split()}
 def rank(i):
     names = {l["name"] for l in i["labels"]}
     if "owner-request" in names: tier = 0
@@ -22,7 +25,7 @@ def rank(i):
 ready = []
 for i in issues:
     names = {l["name"] for l in i["labels"]}
-    if "spec-gap" in names or any(n.startswith("claimed:") for n in names):
+    if "spec-gap" in names or i["number"] in claimed or any(n.startswith("claimed:") for n in names):
         continue
     m = re.search(r"^Blocked by:(.*)$", i["body"] or "", re.M)
     blockers = {int(n) for n in re.findall(r"#(\d+)", m.group(1))} if m else set()

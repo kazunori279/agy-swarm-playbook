@@ -68,8 +68,9 @@ Work through this list, then end the turn:
    accumulate compactions and drift).
 2. **Unstick blockers.** When two workers report `blocked by #N` for the same
    N, or `#N` got `[reviewed] #N approve` more than 30 minutes ago with no
-   `[merged] #N`, take it over: kill its worker if stuck, remove its
-   claim (`release.sh N <name>`), and add a fresh worker whose first job is to land the
+   `[merged] #N`, take it over: kill its worker first (one still running keeps working on N
+   after its claim is gone), then remove its claim (`release.sh N <name>`),
+   and add a fresh worker whose first job is to land the
    approved branch `origin/issue-N` (not to re-implement it). One stuck issue
    can hold every issue that depends on it for hours.
 3. **Second reviewer.** Keep one reviewer; add `reviewer-2` while more than
