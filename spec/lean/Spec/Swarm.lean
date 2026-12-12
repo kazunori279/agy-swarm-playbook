@@ -675,16 +675,26 @@ theorem claim_sh_allows_double_winner_when_lower_sorted_arrives_late :
 -- scripts/claim.sh (after #10): a claim is the ref `refs/claims/N` on origin. Claiming pushes a
 -- commit to it with `--force-with-lease=refs/claims/N:` (create only if absent); releasing
 -- deletes it with the lease set to the claimant's own commit (delete only if it is still ours).
--- Assumption, not proved here: the Git server applies ref updates one at a time and checks the
--- lease atomically (GitHub rejects a second create with "reference already exists"). So every
--- run, however the workers' steps interleave in time, is some sequence of these operations.
+-- land.sh releases the lander's claim the same way (release.sh with SWARM_WORKER).
+-- Assumptions, not proved here:
+-- 1. The Git server applies ref updates one at a time and checks the lease atomically (GitHub
+--    rejects a second create with "reference already exists"). claim.sh decides at that push, or
+--    at the ls-remote right after a rejected push, and the claim commit depends only on N and the
+--    name, so every run, however the workers' steps interleave in time, is some sequence of these
+--    operations. This argument is in prose, not in Lean.
+-- 2. A worker works on N from its winning claim until its claim is released, and stops then:
+--    `release w` means "w has stopped and its ref is deleted" (a worker after landing, or the
+--    coordinator after killing w). claimRefTakeover_* below shows what goes wrong without it.
+-- "Worker" here is a name: the coordinator claiming for dev-k and dev-k claiming again are the
+-- same holder.
 inductive ClaimRefOp where
   | claim (worker : String)
   | release (worker : String)
   deriving DecidableEq, Repr
 
 -- `ref` is what origin stores; `holders` are the workers whose last claim.sh call told them they
--- hold the issue (exit 0) and who have not released it since.
+-- hold the issue (exit 0) and whose claim has not been released since (by assumption 2, the
+-- workers working on N).
 structure ClaimRefState where
   ref : Option String
   holders : List String
@@ -738,7 +748,9 @@ theorem claimRefRun_consistent : ∀ (ops : List ClaimRefOp) (s : ClaimRefState)
   | op :: ops, s, h => claimRefRun_consistent ops _ (claimRefStep_consistent s op h)
 
 -- Safety: after any sequence of claims and releases, by any workers in any order, at most one
--- worker believes it holds the issue.
+-- worker holds the issue. Given assumption 1 this mostly restates the server's create-only
+-- update; what the proof adds is that the scripts' rules (claiming again as the holder, release
+-- only by the holder) keep `holders` and the ref in step.
 theorem claimRef_at_most_one_holder (ops : List ClaimRefOp) :
     (claimRefRun claimRefStart ops).holders.length ≤ 1 := by
   have h := claimRefRun_consistent ops claimRefStart rfl
@@ -746,7 +758,8 @@ theorem claimRef_at_most_one_holder (ops : List ClaimRefOp) :
   rw [h]
   cases (claimRefRun claimRefStart ops).ref <;> simp
 
--- Not a fix that refuses everyone: a claim on an unclaimed issue always wins.
+-- Not a fix that refuses everyone: a claim on an unclaimed issue always wins. One step only, not
+-- liveness ("some worker eventually takes every ready issue" is not proved).
 theorem claimRef_free_claim_wins (s : ClaimRefState) (w : String) (h : s.ref = none) :
     (claimRefStep s (.claim w)).2 = true := by
   simp [claimRefStep, h]
@@ -786,6 +799,41 @@ theorem claimRef_exactly_one_winner (w : String) (ws : List String) (hNd : (w ::
 -- The case that broke the label-sort claim: dev-2 wins, then dev-10 (which sorts first) comes.
 theorem claimRef_late_lower_sorted_loses :
     claimRefResults claimRefStart [.claim "dev-2", .claim "dev-10"] = [true, false] := by
+  decide
+
+-- Why assumption 2 matters: if the coordinator releases a claim without stopping its worker
+-- (SKILL.md Wakeup #2 before the fix), the released worker keeps working while another worker
+-- claims the issue. Model the ref and the workers actually working separately.
+inductive TakeoverOp where
+  | claim (worker : String)
+  | release (worker : String)
+  | kill (worker : String)
+  deriving DecidableEq, Repr
+
+structure TakeoverState where
+  ref : Option String
+  working : List String
+  deriving DecidableEq, Repr
+
+def takeoverStep (s : TakeoverState) : TakeoverOp → TakeoverState
+  | .claim w =>
+      match s.ref with
+      | none => { ref := some w, working := if w ∈ s.working then s.working else w :: s.working }
+      | some _ => s
+  | .release w => if s.ref = some w then { s with ref := none } else s
+  | .kill w => { s with working := s.working.erase w }
+
+def takeoverRun (ops : List TakeoverOp) : TakeoverState :=
+  ops.foldl takeoverStep { ref := none, working := [] }
+
+-- Release without kill: dev-3 and dev-9 both work on the issue.
+theorem claimRefTakeover_release_without_kill_double_books :
+    (takeoverRun [.claim "dev-3", .release "dev-3", .claim "dev-9"]).working = ["dev-9", "dev-3"] := by
+  decide
+
+-- Kill first, then release (the rule SKILL.md now states): only dev-9 works on it.
+theorem claimRefTakeover_kill_then_release_single :
+    (takeoverRun [.claim "dev-3", .kill "dev-3", .release "dev-3", .claim "dev-9"]).working = ["dev-9"] := by
   decide
 
 -- ============================================================================
