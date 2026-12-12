@@ -1,6 +1,8 @@
-"""claim.sh and release.sh against a local bare origin and a fake gh: exactly one of many racing
-claimants wins, a late claimant loses whatever its name (the case behind issue #10), the holder can
-claim again, only the holder can release, and the issue can be claimed again after release.
+"""claim.sh, release.sh and ready.sh against a local bare origin and a fake gh: exactly one of many
+racing claimants wins, a late claimant loses whatever its name (the case behind issue #10), the
+holder can claim again, only the holder can release, the issue can be claimed again after release,
+a failed label call does not turn a won claim into a loss, and ready.sh skips an issue whose claim
+ref exists even without a label.
 
 Needs git, bash and python3; no network. Run:
 
@@ -17,11 +19,24 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / ".agents/skills/swarm-playbook/scripts"
 
-# Records label edits per issue in $FAKE_GH_DIR/labels-N, one label per line.
+# Records label edits per issue in $FAKE_GH_DIR/labels-N, one label per line, and answers the
+# reads claim.sh (before #10) and ready.sh make. Issues 1-9 are open; $FAKE_GH_DIR/fail makes
+# every call fail.
 FAKE_GH = r"""#!/usr/bin/env python3
-import os, pathlib, sys
+import json, os, pathlib, sys
 d = pathlib.Path(os.environ["FAKE_GH_DIR"])
 a = sys.argv[1:]
+if (d / "fail").exists():
+    sys.exit(1)
+def labels(n):
+    f = d / f"labels-{n}"
+    return f.read_text().split() if f.exists() else []
+if a[:2] == ["issue", "view"]:
+    print(json.dumps({"labels": [{"name": l} for l in labels(a[2])]}))
+if a[:2] == ["issue", "list"]:
+    open_ = "open" in a
+    print(json.dumps([{"number": k, "title": f"issue {k}", "body": "",
+                       "labels": [{"name": l} for l in labels(k)]} for k in range(1, 10)] if open_ else []))
 if a[:2] == ["issue", "edit"]:
     f = d / f"labels-{a[2]}"
     labels = f.read_text().split() if f.exists() else []
@@ -99,6 +114,43 @@ class ClaimTest(unittest.TestCase):
         self.assertEqual(self.labels(4), [])
         self.assertEqual(git(self.tmp, "--git-dir", str(self.origin), "for-each-ref", "refs/claims/"), "")
         self.assertEqual(self.claim(4, "dev-9")[0], 0)
+
+    def test_label_failure_keeps_won_claim(self):
+        (self.tmp / "fail").touch()
+        code, out = self.claim(6, "dev-4")
+        (self.tmp / "fail").unlink()
+        self.assertEqual(code, 0, out)
+        self.assertIn("could not add the claimed:dev-4 label", out)
+        self.assertEqual(self.claim(6, "dev-5")[0], 1)
+
+    def test_ready_skips_issue_with_claim_ref_but_no_label(self):
+        self.assertEqual(self.claim(2, "dev-1")[0], 0)
+        (self.tmp / "labels-2").write_text("")
+        r = subprocess.run(["bash", str(SCRIPTS / "ready.sh")], cwd=self.clone("dev-7"), env=self.env,
+                           capture_output=True, text=True, check=True)
+        ready = [line.split("\t")[0] for line in r.stdout.splitlines() if line.startswith("#")]
+        self.assertNotIn("#2", ready)
+        self.assertIn("#3", ready)
+
+    def test_land_releases_only_its_own_claim(self):
+        seed = self.clone("seed")
+        git(seed, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init")
+        git(seed, "push", "-q", "origin", "HEAD:main")
+        for n, holder in ((8, "dev-3"), (9, "dev-9")):
+            self.assertEqual(self.claim(n, holder)[0], 0)
+        w = self.clone("dev-3")
+        git(w, "fetch", "-q", "origin")
+        for n in (8, 9):
+            git(w, "switch", "-q", "-c", f"issue-{n}", "origin/main")
+            git(w, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", f"Fixes #{n}")
+            env = dict(self.env, SWARM_WORKER="dev-3", VERIFY="true", VERIFY_FAST="true",
+                       MERGE_LOCK=str(self.tmp / "lock"))
+            r = subprocess.run(["bash", str(SCRIPTS / "land.sh"), str(n)], cwd=w, env=env,
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        refs = git(self.tmp, "--git-dir", str(self.origin), "for-each-ref", "--format=%(refname)", "refs/claims/")
+        self.assertEqual(refs.split(), ["refs/claims/9"])  # dev-3's own claim on #8 is gone, dev-9's stays
+        self.assertEqual(self.labels(8), [])
 
     def test_release_without_claim_is_harmless(self):
         self.assertEqual(self.release(5, "dev-1")[0], 0)
