@@ -12,7 +12,7 @@ import re
 import health
 
 VERSION = 1
-TAG = re.compile(r"\[(\w+)\]")
+TAG = re.compile(r"\[(\w+(?:-\w+)*)\]")
 MENTION = re.compile(r"@([A-Za-z][\w.-]*)")
 ISSUE = re.compile(r"#(\d+)")
 BRANCH = re.compile(r"^issue-(\d+)$")
@@ -130,6 +130,8 @@ def review_state(sigs, until):
             if s["approve"]:
                 approved[n] = s["t"]
                 approve_t.setdefault(n, s["t"])
+        elif s["tag"] == "landed-red":
+            approved.pop(n, None)  # on main, but the check after the push failed
         elif s["tag"] == "merged":
             merged.setdefault(n, s["t"])
             approved.pop(n, None)
@@ -416,14 +418,15 @@ def closes(R):
 def ready_now(R):
     if not R.issues:
         return None
-    closed = {n for n, i in R.issues.items() if i.get("state") == "closed"}
+    # Same rule as ready.sh: blocked while any listed issue is open.
+    open_ = {n for n, i in R.issues.items() if i.get("state") == "open"}
     n = 0
     for i in R.issues.values():
         if i.get("state") != "open" or any(
             l.startswith("claimed:") or l == "spec-gap" for l in i.get("labels") or []
         ):
             continue
-        if set(i.get("blocked_by") or []) - closed:
+        if set(i.get("blocked_by") or []) & open_:
             continue
         n += 1
     return n

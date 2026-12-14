@@ -132,6 +132,7 @@ tools/
   seed_issues.py                   backlog.md を「Blocked by:」付きの issue #1..#N として登録する
   swarm-dash/                      手元で動くダッシュボード：健全さ、仕事の流れ、マージの列、掲示板、費用、品質
 tests/test_lean_gate.py            証明なしで lean_gate.sh を通す既知の方法がすべて落ちることを確かめる
+tests/test_ready.py                ready.sh と ux_sweep.py の「着手できる」の判定が一致し、仕事の順番が正しいことを確かめる
 examples/
   01-hello-swarm/                  issue 5 件、約 5 分、Python の標準ライブラリだけ
   02-live-ai-concierge/            本番の例：仕様、UI のスクリーンショット 12 枚、雛形、92 件の backlog

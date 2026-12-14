@@ -147,6 +147,7 @@ tools/
   seed_issues.py                   file a backlog.md as issues #1..#N with "Blocked by:" lines
   swarm-dash/                      a local dashboard: health, flow, merge queue, board, cost, quality
 tests/test_lean_gate.py            lean_gate.sh against the known ways to pass it without a proof
+tests/test_ready.py                ready.sh and ux_sweep.py agree on what is ready, and the order of work
 examples/
   01-hello-swarm/                  5 issues, about 5 minutes, Python standard library only
   02-live-ai-concierge/            the real one: spec, 12 UI screenshots, scaffold, 92-issue backlog
