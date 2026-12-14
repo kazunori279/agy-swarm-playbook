@@ -36,15 +36,15 @@ Requirement IDs (`R-…`) are referenced by `spec/ACCEPTANCE.md`.
 - **R-CONV-1** The composer has a microphone toggle, a text input with the placeholder "Type instead…", and a send button. The send button is disabled while the input is empty. Pressing Enter sends.
 - **R-CONV-2** A typed message appears in the feed immediately as a user bubble, aligned right. It is sent to the agent, and the agent's reply is **spoken** and also shown as an assistant bubble, aligned left. A typed question gets a spoken answer.
 - **R-CONV-3** Voice mode. Tapping the mic streams 16 kHz mono PCM to the server. The model's audio comes back as 24 kHz PCM and is played. While voice mode is on, the mic button shows an active state. What the user says is transcribed into a user bubble, and what the model says is transcribed into an assistant bubble. Transcripts stream in as they arrive: partial text updates the same bubble rather than creating new ones.
-- **R-CONV-4** Barge-in. When "Allow barge-in while speaking" is on in settings, and the user starts speaking or sends a message while the assistant is speaking, playback stops at once. The assistant bubble keeps the text spoken so far, and the new turn proceeds. When the setting is off, the assistant finishes speaking first.
-- **R-CONV-5** The status pill shows one of these states, each with a distinct color:
+- **R-CONV-4** Barge-in. When "Allow barge-in while speaking" is on in settings, and the user starts speaking or sends a message during an assistant turn (while it is thinking or speaking), the rest of that turn is cancelled at once: playback stops, and nothing more of the turn appears. The assistant bubble keeps the text already shown, and the new turn proceeds. When the setting is off, the new message waits until the current turn ends, and queued messages run in the order they were sent.
+- **R-CONV-5** The status pill shows one of these states, each with a distinct color. When the conditions of more than one state hold, it shows the first in this order: `error`, `connecting`, `speaking`, `thinking`, `listening`, `ready`. For example, with the mic on while a slow tool runs (R-NF-2) it shows `thinking`, and when a turn ends with the mic still on it shows `listening`.
   - `connecting`
   - `ready`
   - `listening` (mic on)
   - `thinking` (waiting for the model or a tool)
   - `speaking` (assistant audio playing)
   - `error` (connection lost; the app reconnects automatically with backoff)
-- **R-CONV-6** While a tool is running, the feed shows a small progress note naming the tool, for example "Checking the weather…". It is removed or replaced when the card arrives.
+- **R-CONV-6** While a tool that produces a card is running, the feed shows a small progress note naming the tool, for example "Checking the weather…". It is replaced by the card when the card arrives, and removed when the turn ends, fails or is cancelled. Tools without a card (`remember`) show no progress note.
 - **R-CONV-7** The speaker button opens a popover with a mute toggle and a volume slider (0–100). Volume and mute persist across reloads.
 
 ## 4. Tools and cards
@@ -92,11 +92,11 @@ The settings button opens a sheet over the page. Changes apply immediately and a
 
 - **R-SET-1** **Language** of the UI chrome (English or Japanese). This does not change the language the model answers in.
 - **R-SET-2** **Microphone**: a list of input devices, with "System default" first. The choice is restored after a reload.
-- **R-SET-3** **Voice**: one of `Kore`, `Puck`, `Charon`, `Aoede`, `Fenrir`. The server provides the list and the default through an endpoint, so the list is not hard-coded in two places. Changing the voice reconnects the session. The conversation is kept.
+- **R-SET-3** **Voice**: one of `Kore`, `Puck`, `Charon`, `Aoede`, `Fenrir`. The server provides the list and the default through an endpoint, so the list is not hard-coded in two places. Changing the voice reconnects the session. The conversation is kept, also after more than `SESSION_IDLE_GAP_S` of inactivity (R-HIST-2 does not apply to a voice change).
 - **R-SET-4** **Location**: shows the current location label, or "Not set". "Set location…" lets the user enter an address. When a Maps key is present there may also be a map picker. The app stores `{label, lat, lng}` and sends it to the server on (re)connect, and the agent resolves "here" and "nearby" to it. If nothing is set, `HOME_LOCATION` is used.
 - **R-SET-5** **Interruption**: the "Allow barge-in while speaking" checkbox (R-CONV-4). It is on by default.
-- **R-SET-6** **Clear conversation** clears the feed and the cards on screen only.
-- **R-SET-7** **Forget my history** deletes all stored conversations and remembered facts of the current profile (R-HIST, R-MEM) after a confirmation.
+- **R-SET-6** **Clear conversation** clears the feed and the cards and starts a new conversation in this tab: the next turn uses a new conversation, so a reload, a voice change or a reconnect does not bring the cleared turns back. Stored history is not deleted (that is what Forget my history does).
+- **R-SET-7** **Forget my history** deletes all stored conversations and remembered facts of the current profile (R-HIST, R-MEM) after a confirmation. It also clears the feed and the cards and reconnects the session with no history and no facts, so the model forgets them at once.
 
 ## 6. Extended: conversation history (R-HIST)
 
@@ -106,8 +106,8 @@ The settings button opens a sheet over the page. Changes apply immediately and a
 
 ## 7. Extended: profiles and memory
 
-- **R-PROF-1** `PROFILES=alice,bob` makes a "Who" picker appear in settings. Each profile has its own conversations and memory. Switching profiles clears the screen and reconnects; the chosen profile applies to that tab. With zero or one profile the picker is hidden and a single default profile is used.
-- **R-MEM-1** The agent calls `remember(topic, fact)` when the user states a lasting fact or preference. A fact with the same topic (case-insensitive) **replaces** the old one. Facts belong to the profile, not the tab, and are given to the model in every new conversation of that profile, in any tab.
+- **R-PROF-1** `PROFILES=alice,bob` makes a "Who" picker appear in settings. Each profile has its own conversations and memory. Switching to a profile reconnects and shows that profile's conversation in this tab: its turns and cards are resumed when the profile was last active in this tab within `SESSION_IDLE_GAP_S`, and a new conversation starts otherwise. The chosen profile applies to that tab only and is kept in `sessionStorage`; a new tab starts with the first profile in `PROFILES`. With zero or one profile the picker is hidden and a single default profile is used.
+- **R-MEM-1** The agent calls `remember(topic, fact)` when the user states a lasting fact or preference. A fact with the same topic (case-insensitive) **replaces** the old one: both the topic and the fact take the new call's values, and the fact keeps its place in the list. `remember("diet", "vegetarian")` then `remember("Diet", "vegan")` shows `Diet: vegan`. Facts belong to the profile, not the tab, and are given to the model in every new conversation of that profile, in any tab.
 - **R-MEM-2** Settings shows a "What I remember" list of the current profile's facts (topic: fact). It updates when a fact is added or replaced. Forget my history empties it.
 
 ## 8. Non-functional
@@ -129,7 +129,7 @@ The script is a JSON file:
         {"type": "transcript", "text": "Let me check the weather in Kyoto."},
         {"type": "tool_call", "name": "weather", "args": {"location": "Kyoto", "lang": "en"},
          "result": {"…": "a weather result object, §10"}},
-        {"type": "transcript", "text": "It is 20 degrees and clear in Kyoto."},
+        {"type": "transcript", "text": " It is 20 degrees and clear in Kyoto."},
         {"type": "audio", "ms": 1500},
         {"type": "turn_complete"}
       ]
@@ -141,11 +141,11 @@ The script is a JSON file:
 
 - **R-SCRIPT-1** For each user message, typed or chip, the server picks the first turn whose `match` occurs in the message as a case-insensitive substring. If none matches, it uses `fallback`. It then replays the events in order. Any event may carry `"delay_ms"` (default 100), which is a wait before the event takes effect. For `tool_call`, the progress note appears as soon as the event starts and the card appears after `delay_ms`, which is how a slow tool is simulated.
 - **R-SCRIPT-2** Event semantics:
-  - `transcript` appends text to the current assistant bubble, exactly like a live output transcription.
-  - `tool_call` runs the same UI path as a live tool call: progress note (R-CONV-6), then a card rendered from `result`. The real tool is **not** executed. `remember` calls are applied to the memory store.
-  - `audio` makes the server send `ms` milliseconds of 24 kHz PCM (a quiet tone is fine) through the real playback path, so the status shows `speaking` while it plays.
+  - `transcript` appends its text to the current assistant bubble as is, exactly like a live output transcription: no space or separator is added between chunks (the sample's second chunk starts with a space for that reason).
+  - `tool_call` runs the same UI path as a live tool call: progress note (R-CONV-6), then a card rendered from `result`. The real tool is **not** executed. `remember` calls are applied to the memory store and show no progress note and no card.
+  - `audio` makes the server send `ms` milliseconds of 24 kHz PCM (a quiet tone is fine) through the real playback path, so the status shows `speaking` while it plays. The next event starts only after the audio has played (or barge-in cancels it).
   - `turn_complete` ends the turn.
-- **R-SCRIPT-3** Barge-in applies to replay. A new user message during replay cancels the rest of the current turn when barge-in is allowed, and is queued until the turn ends when it is not.
+- **R-SCRIPT-3** Barge-in applies to replay, in every phase of the turn (R-CONV-4). A new user message during replay cancels the rest of the current turn when barge-in is allowed: events not yet applied never take effect, and transcript text already shown stays. When barge-in is not allowed, the message is queued until the turn ends.
 - **R-SCRIPT-4** Microphone audio is accepted and discarded in scripted mode.
 
 ## 10. Tool result objects
