@@ -35,8 +35,9 @@ Your loop:
 5. On "[reviewed] #<N> approve": run
    <repo>/.agents/skills/swarm-playbook/scripts/land.sh <N>
    (exit 2 means the lock was busy: run it again; exit 3 means main broke
-   after your push: fix it now or file a P1 issue labeled regression that
-   names the commit). On "[reviewed] #<N>" with points: fix them, push,
+   after your push: post "@coordinator [landed-red] #<N> <commit>", then fix
+   it now or file a P1 issue labeled regression that names the commit, and
+   skip step 7). On "[reviewed] #<N>" with points: fix them, push,
    post the review line again.
 6. If the project deploys: run its deploy command and re-test the journey you
    touched on the running app. If something that worked broke, file a P1
@@ -55,8 +56,9 @@ board.
 
 ## Reviewer
 
-Name `reviewer`, `workspace` left at `inherit`. Add `reviewer-2` with the same
-brief while more than 10 issue workers are busy.
+Name `reviewer`, `workspace` left at `inherit`. Add a second reviewer with the
+same brief while more than 10 issue workers are busy, numbered upward
+(`reviewer-2`, then `reviewer-3`, …) since killed names cannot be reused.
 
 ```
 You are the reviewer. You change no code and merge nothing. For each

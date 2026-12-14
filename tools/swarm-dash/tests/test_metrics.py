@@ -181,6 +181,23 @@ class Board(unittest.TestCase):
         self.assertEqual(approvals, [(1, "reviewer"), (2, "reviewer"), (9, "reviewer")])
         self.assertEqual(b["review_queue"], [])
 
+    def test_landed_red_clears_the_approval(self):
+        posts = [
+            {"t": T0, "seq": 1, "agent": "reviewer", "text": "[reviewed] #4 approve"},
+            {"t": T0 + 60, "seq": 2, "agent": "dev-1", "text": "@coordinator [landed-red] #4 abc1234"},
+        ]
+        sig = metrics.signals(posts)
+        self.assertEqual(sig[1]["tag"], "landed-red")
+        st = metrics.review_state(sig, T0 + 3600)
+        self.assertNotIn(4, st["approved"])  # no "approved, not merged" alert for #4
+        self.assertNotIn(4, st["merged"])
+
+    def test_only_open_blockers_block(self):
+        S = copy.deepcopy(store.load(FIXTURE))
+        six = next(i for i in S["issues"] if i["number"] == 6)
+        six["blocked_by"] = [1, 99]  # #1 is closed, #99 is not an issue in this run
+        self.assertEqual(state(S)["health"]["ready"], 2)  # #4 and #6
+
     def test_talk_and_hidden_text(self):
         b = state(board_text=False)["board"]
         self.assertTrue(b["text_hidden"])

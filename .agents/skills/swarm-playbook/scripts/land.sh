@@ -15,7 +15,7 @@
 #    once or file a P1 `regression` issue naming the commit.
 #
 # Run it from the worker's working copy with issue-N checked out. Post [merged] only after
-# it exits 0. Exit codes:
+# it exits 0; on exit 3 post [landed-red] #N <sha> instead. Exit codes:
 # 0 landed and re-verified, 1 a check failed (nothing pushed),
 # 2 the lock was not free within LOCK_WAIT seconds (run again), 3 landed but the re-check
 # failed, 4 main moved and the branch conflicts with it (nothing pushed): run
@@ -97,7 +97,7 @@ sha=$(git rev-parse --short HEAD)
 ev landed "\"sha\":\"${sha//[^0-9a-f]/}\",\"wait_s\":$wait_s"
 if ! $VERIFY; then
   ev recheck_failed "\"sha\":\"${sha//[^0-9a-f]/}\""
-  echo "landed $sha but the full check now fails on main: fix it at once or file a P1 regression naming $sha"
+  echo "landed $sha but the full check now fails on main: post [landed-red] #$n $sha (not [merged]), then fix it at once or file a P1 regression naming $sha"
   exit 3
 fi
 echo "landed issue-$n as $sha"

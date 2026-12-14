@@ -60,21 +60,31 @@ until none are left, then keeps finding and fixing problems. The shape:
 
 Work through this list, then end the turn:
 
-1. **Fill the pool.** Run `ready.sh`. While ready issues outnumber idle
-   workers, add workers (ramp-up below), claiming each one's first issue for
-   it before the `add`. A worker that posts `[idle]` found
-   nothing ready: kill it. A worker that posts `[retire]` has landed 5 issues:
-   kill it and add a fresh one if work is waiting (long-running workers
-   accumulate compactions and drift).
-2. **Unstick blockers.** When two workers report `blocked by #N` for the same
-   N, or `#N` got `[reviewed] #N approve` more than 30 minutes ago with no
-   `[merged] #N`, take it over: kill its worker first (one still running keeps working on N
+1. **Fill the pool.** First kill every worker that posted `[idle]` (it found
+   nothing ready) or `[retire]` (it has landed 5 issues; long-running workers
+   accumulate compactions and drift). Then run `ready.sh`, and while ready
+   issues outnumber the live workers that hold no claim, add workers (ramp-up
+   and ceiling below), claiming each one's first issue for it before the
+   `add`.
+2. **Unstick blockers.** One stuck issue can hold every issue that depends
+   on it for hours. Take `#N` over in either case:
+   - `#N` got `[reviewed] #N approve` 30 minutes ago or more with no
+     `[merged] #N` or `[landed-red] #N`, and `origin/issue-N` still exists:
+     the fresh worker's first job is to land that approved branch (not to
+     re-implement it).
+   - Two workers report `blocked by #N` and `#N` has no approval yet, or its
+     worker has made no step for 45 minutes: the fresh worker's first job is
+     to finish `#N` and send it to review. Never land an unreviewed branch.
+
+   To take over: kill its worker first (one still running keeps working on N
    after its claim is gone), then remove its claim (`release.sh N <name>`),
-   and add a fresh worker whose first job is to land the
-   approved branch `origin/issue-N` (not to re-implement it). One stuck issue
-   can hold every issue that depends on it for hours.
-3. **Second reviewer.** Keep one reviewer; add `reviewer-2` while more than
-   10 issue workers are busy.
+   then add the fresh worker. `[landed-red] #N` means the branch reached main
+   and the check after the push failed: the regression issue it names is the
+   work now, not `#N`.
+3. **Second reviewer.** Keep one reviewer; add a second while more than
+   10 issue workers are busy, and kill it when they drop to 10 or fewer.
+   Number reviewers upward like workers (`reviewer-2`, then `reviewer-3`, …),
+   since killed names cannot be reused.
 4. **Spec check.** When a spec check ends with `"passed": true`, run
    `python3 <repo>/.agents/skills/swarm-playbook/scripts/spec_publish.py '<its output>'`:
    it opens a pull request with the Lean model and files one `spec-gap` issue
@@ -86,28 +96,37 @@ Work through this list, then end the turn:
    asks for.
 5. **Sweep.** When a sweep ends, add workers for the issues it filed. Start
    the next sweep when its time has come (the script skips one that comes too
-   soon; a `skipped` result is normal).
+   soon; a `skipped` result is normal). When a sweep is skipped, or ends with
+   no ready issue and no live worker, set a wakeup with `schedule` for the
+   time the next sweep may start before you end the turn: with no worker and
+   no sweep running, nothing else wakes you.
 6. **Clean up.** When you kill a worker, release its claim on any issue it did
    not land (`release.sh N <name>`: it deletes the ref and the label).
 
 ## Order of work
 
 `spec-gap` issues are never worked on: they wait for the owner. Owner
-requests (`owner-request`) first, then `regression`, then the backlog by
-priority label (`P0`, `P1`, `P2`) respecting `Blocked by:`. `ux-found` issues
-rank with the backlog of the same priority (P1 with P1); P2 `ux-found` comes
-after the P2 backlog. A missing spec feature comes before polishing one that
-exists.
+requests (`owner-request`) first, then `regression`, then the backlog; inside
+each of the three, by priority label (`P0`, `P1`, `P2`), and an issue with no
+priority label counts as `P2`. `ux-found` issues rank with the backlog of the
+same priority (P1 with P1); P2 `ux-found` comes after the P2 backlog. Ties go
+to the lower issue number. An issue is blocked while any issue named on any of
+its `Blocked by:` lines is still open. A missing spec feature comes before
+polishing one that exists.
 
 ## Limits
 
-- **Ramp-up.** Start with at most 12 issue workers. Add at most 6 more every
-  10 minutes, and only while the model has quota to spare
-  (`swarm{action:"models"}` shows `quota_remaining`; stop growing when
-  workers start hitting quota errors). Fanning out all at once slows every
-  agent that shares the quota.
-- **Ceiling.** At most 30 agents alive in all, sweep agents included; keep the
-  swarm to about 20 while a sweep runs.
+- **Ramp-up.** Start with at most 12 issue workers. The number of live issue
+  workers may rise by at most 6 per 10 minutes (a fresh worker that replaces a
+  killed one does not add to it), and stops rising while there were 5 or more
+  quota (429) errors in the last 10 minutes (`swarm{action:"models"}` shows
+  `quota_remaining`). Fanning out all at once slows every agent that shares
+  the quota.
+- **Ceiling.** At most 30 agents alive in all: you, reviewers, issue workers,
+  sweep agents and a running spec check. While a sweep runs, add no issue
+  worker that would take the total past 30 (with a 10-agent sweep, you and 2
+  reviewers, that is at most 17 issue workers). Never kill a busy worker to
+  make room: stop adding until the count is back under the ceiling.
 - **Sweeps.** At most one per 80 minutes (30 when no issue is ready). The
   script enforces the gap.
 - **Models.** Leave `model` off: every worker runs on your model.

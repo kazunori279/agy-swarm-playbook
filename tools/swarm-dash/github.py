@@ -55,7 +55,7 @@ def gh_get(path, etag=None, timeout=60):
 
 def reduce_issue(i):
     body = i.get("body") or ""
-    m = re.search(r"^Blocked by:(.*)$", body, re.M)
+    blocked = re.findall(r"^Blocked by:(.*)$", body, re.M)
     found = re.search(r"^Found by:\s*(\S+)", body, re.M)
     return {
         "number": i["number"],
@@ -68,7 +68,7 @@ def reduce_issue(i):
         "closed_at": i.get("closed_at"),
         "updated_at": i.get("updated_at"),
         "user": (i.get("user") or {}).get("login"),
-        "blocked_by": [int(x) for x in re.findall(r"#(\d+)", m.group(1))] if m else [],
+        "blocked_by": [int(x) for line in blocked for x in re.findall(r"#(\d+)", line)],
         "found_by": found.group(1) if found else None,
     }
 

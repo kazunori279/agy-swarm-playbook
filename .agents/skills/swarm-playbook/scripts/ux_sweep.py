@@ -131,15 +131,9 @@ def queue():
         seeds += not (names & FOUND)
         if "spec-gap" in names or any(n.startswith("claimed:") for n in names):
             continue
-        line = next(
-            (
-                x
-                for x in (i.get("body") or "").splitlines()
-                if x.startswith("Blocked by:")
-            ),
-            "",
-        )
-        if {int(x) for x in re.findall(r"#(\d+)", line)} & open_:
+        # Same rule as ready.sh: blocked while any issue on any "Blocked by:" line is open.
+        lines = re.findall(r"^Blocked by:(.*)$", i.get("body") or "", re.M)
+        if {int(x) for line in lines for x in re.findall(r"#(\d+)", line)} & open_:
             continue
         ready += 1
     return ready, seeds

@@ -159,6 +159,10 @@ class Pure(unittest.TestCase):
         )
         self.assertNotIn("secret", json.dumps(i))
 
+    def test_reduce_issue_reads_every_blocked_by_line(self):
+        i = github.reduce_issue({"number": 5, "body": "Blocked by: #1\nBlocked by: #2, #3"})
+        self.assertEqual(i["blocked_by"], [1, 2, 3])
+
 
 if __name__ == "__main__":
     unittest.main()

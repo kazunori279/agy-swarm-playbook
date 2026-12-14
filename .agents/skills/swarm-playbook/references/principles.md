@@ -50,8 +50,10 @@ down or lose the plan to compaction over a long run.
 
 Fanning out to the full team at once hit the shared model quota so hard that
 every agent on the project slowed down. Starting at 12 and adding 6 every 10
-minutes while quota retries stay low avoided it. A cap of 30 agents (about 20
-for the swarm while a sweep runs) kept the board readable. Workers that had
+minutes while quota retries stay low avoided it. A cap of 30 agents, counting
+the coordinator, the reviewers and the sweep agents, kept the board readable;
+while a sweep runs the coordinator stops adding workers rather than killing
+busy ones. Workers that had
 landed many issues accumulated compactions (one had 28) and drifted from the
 rules; replacing a worker after 5 landed issues gives it a fresh context.
 
@@ -59,8 +61,9 @@ rules; replacing a worker after 5 landed issues gives it a fresh context.
 
 One approved issue that nobody landed held 5-6 dependent issues open for 6-8
 hours. The fix is a rule the coordinator checks on every wake-up: an approved
-branch not merged within 30 minutes, or two workers blocked on the same
-issue, goes to a fresh worker whose first job is to land the approved branch.
+branch not merged within 30 minutes goes to a fresh worker whose first job is
+to land it. Two workers blocked on an issue that is not approved yet send it
+to a fresh worker to finish and review; an unreviewed branch is never landed.
 
 ## Review before the lock, quick check inside it
 
