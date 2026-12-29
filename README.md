@@ -18,6 +18,22 @@ example and a real 92-issue project to try them on.
 > the next piece of work. The fix is not a better prompt; it is
 > moving state and mechanics out of the swarm.
 
+## Quick start (5 minutes)
+
+Needs `agy`, `gh` (logged in), `git`, and Python 3.10+.
+
+```bash
+git clone https://github.com/kazunori279/agy-swarm-playbook
+cd agy-swarm-playbook
+tools/new_project.sh examples/01-hello-swarm/template examples/01-hello-swarm/backlog.md <you>/hello-swarm --private
+cd hello-swarm && agy
+```
+
+Then paste the `/swarm` line from [examples/01-hello-swarm](examples/01-hello-swarm/README.md).
+You will see a worker claim #1, a reviewer approve it, `land.sh` take the lock
+for a few seconds, and then three workers pick up #2-#4 in parallel on their
+own. At the end, `make verify` passes on `main` with all 5 issues closed.
+
 ## The idea in one picture
 
 ```mermaid
@@ -155,20 +171,8 @@ examples/
 
 ## Try it
 
-**1. The five-minute version.** Needs `agy`, `gh` (logged in), `git` and
-Python 3.10+.
-
-```bash
-git clone https://github.com/kazunori279/agy-swarm-playbook
-cd agy-swarm-playbook
-tools/new_project.sh examples/01-hello-swarm/template examples/01-hello-swarm/backlog.md <you>/hello-swarm --private
-cd hello-swarm && agy
-```
-
-and paste the `/swarm` line from [examples/01-hello-swarm](examples/01-hello-swarm/README.md).
-You will see a worker claim #1, a reviewer approve it, `land.sh` take the lock
-for a few seconds, and then three workers pick up #2-#4 in parallel on their
-own.
+**1. The five-minute version.** See [Quick start (5 minutes)](#quick-start-5-minutes) above
+(details in [examples/01-hello-swarm](examples/01-hello-swarm/README.md)).
 
 **2. The real project.** [examples/02-live-ai-concierge](examples/02-live-ai-concierge/README.md)
 builds a voice concierge (Gemini Live API, ADK, maps, routes, weather, search)

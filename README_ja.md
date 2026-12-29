@@ -10,6 +10,19 @@
 
 > `/swarm` は、数分から数時間で終わる広い仕事のための作りです（ドキュメントは、それを典型的な仕事の長さとしています）。backlog 全体に 12 時間広げると、まとめ役が詰まり、掲示板があふれ、次の仕事を誰も見つけなくなります。直すべきはプロンプトではなく、状態と決まった処理を swarm の外に出すことです。
 
+## 5 分で試す
+
+`agy`、ログイン済みの `gh`、`git`、Python 3.10 以上が要ります。
+
+```bash
+git clone https://github.com/kazunori279/agy-swarm-playbook
+cd agy-swarm-playbook
+tools/new_project.sh examples/01-hello-swarm/template examples/01-hello-swarm/backlog.md <you>/hello-swarm --private
+cd hello-swarm && agy
+```
+
+[examples/01-hello-swarm](examples/01-hello-swarm/README.md) にある `/swarm` の行を貼り付けます。ワーカーが #1 を確保し、レビュー担当が承認し、`land.sh` が数秒だけロックを取り、そのあと 3 人のワーカーが #2〜#4 を自分で並行して取っていく様子が見られます。完了すると、`main` で `make verify` が通り、5 件の issue がすべてクローズされます。
+
 ## 全体の流れ
 
 ```mermaid
@@ -140,16 +153,7 @@ examples/
 
 ## 試す
 
-**1. 5 分で試す。** `agy`、ログイン済みの `gh`、`git`、Python 3.10 以上が要ります。
-
-```bash
-git clone https://github.com/kazunori279/agy-swarm-playbook
-cd agy-swarm-playbook
-tools/new_project.sh examples/01-hello-swarm/template examples/01-hello-swarm/backlog.md <you>/hello-swarm --private
-cd hello-swarm && agy
-```
-
-[examples/01-hello-swarm](examples/01-hello-swarm/README.md) にある `/swarm` の行を貼り付けます。ワーカーが #1 を確保し、レビュー担当が承認し、`land.sh` が数秒だけロックを取り、そのあと 3 人のワーカーが #2〜#4 を自分で並行して取っていく様子が見られます。
+**1. 5 分で試す。** 上の [5 分で試す](#5-分で試す) を見てください（詳細は [examples/01-hello-swarm](examples/01-hello-swarm/README.md)）。
 
 **2. 実際のプロジェクト。** [examples/02-live-ai-concierge](examples/02-live-ai-concierge/README.md) は、音声のコンシェルジュ（Gemini Live API、ADK、地図、経路、天気、検索）を、雛形と 92 件の issue から作ります。まずは「P0 の issue だけ」で始めてください。
 
